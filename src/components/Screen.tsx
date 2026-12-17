@@ -19,16 +19,16 @@ export function Screen({ children, scroll = true, padded = true }: ScreenProps) 
   const pad = padded ? "px-5" : "";
   if (!scroll) {
     return (
-      <View className={`flex-1 bg-saldio-bg dark:bg-saldio-dark-bg ${pad}`} style={{ paddingTop: insets.top + 20 }}>
+      <View className={`flex-1 bg-saldio-bg dark:bg-saldio-dark-bg ${pad}`} style={{ paddingTop: insets.top + 14 }}>
         {children}
       </View>
     );
   }
   return (
-    <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top + 20 }}>
+    <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top + 14 }}>
       <ScrollView
         className={`flex-1 ${pad}`}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
         {children}

@@ -181,26 +181,55 @@ export function ProfileScreen() {
         </View>
       </View>
 
-      <View className="mt-6 gap-3">
-        <Pressable
-          onPress={() => navigation.navigate("Beranda", { screen: "ManageCategories" })}
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="pricetags" size={20} color="#3D51E0" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Kategori</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
+      <MenuGroup title="Keuangan">
+        <MenuRow icon="pricetags" label="Kategori" onPress={() => navigation.navigate("Beranda", { screen: "ManageCategories" })} />
+        <MenuRow icon="wallet" label="Budget Kategori" onPress={() => navigation.navigate("Beranda", { screen: "Budget" })} />
+        <MenuRow icon="repeat" label="Transaksi Berulang" onPress={() => navigation.navigate("Beranda", { screen: "Recurring" })} />
+      </MenuGroup>
 
-        <Pressable
-          onPress={() => navigation.navigate("Beranda", { screen: "Backup" })}
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="cloud-download" size={20} color="#3D51E0" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Backup & Restore</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
+      <MenuGroup title="Data">
+        <MenuRow icon="cloud-download" label="Backup & Restore" onPress={() => navigation.navigate("Beranda", { screen: "Backup" })} />
+      </MenuGroup>
 
-        <Pressable
+      {pinLoaded && (
+        <MenuGroup title="Keamanan">
+          {!pinEnabled ? (
+            <MenuRow
+              icon="lock-closed"
+              label="Aktifkan PIN"
+              onPress={() => {
+                setPinModal("enable");
+                setPinModalVisible(true);
+              }}
+            />
+          ) : (
+            <>
+              <MenuRow
+                icon="lock-closed"
+                label="Ubah PIN"
+                onPress={() => {
+                  setPinModal("change");
+                  setPinModalVisible(true);
+                }}
+              />
+              <MenuRow
+                icon="lock-open"
+                label="Nonaktifkan PIN"
+                tone="muted"
+                onPress={() => {
+                  setPinModal("disable");
+                  setPinModalVisible(true);
+                }}
+              />
+            </>
+          )}
+        </MenuGroup>
+      )}
+
+      <MenuGroup title="Akun">
+        <MenuRow
+          icon="log-out"
+          label="Keluar"
           onPress={() =>
             confirm({
               title: "Keluar?",
@@ -211,14 +240,11 @@ export function ProfileScreen() {
               onConfirm: fullSignOut,
             })
           }
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="log-out" size={20} color="#3D51E0" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Keluar</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
-
-        <Pressable
+        />
+        <MenuRow
+          icon="trash"
+          label="Hapus semua data"
+          tone="danger"
           onPress={() =>
             confirm({
               title: "Hapus semua data?",
@@ -227,76 +253,8 @@ export function ProfileScreen() {
               onConfirm: () => resetAll(),
             })
           }
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="trash" size={20} color="#E23B3B" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-red dark:text-saldio-dark-red">Hapus semua data</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
-
-        <Pressable
-          onPress={() => navigation.navigate("Beranda", { screen: "Recurring" })}
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="repeat" size={20} color="#3D51E0" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Transaksi Berulang</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
-
-        <Pressable
-          onPress={() => navigation.navigate("Beranda", { screen: "Budget" })}
-          className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-        >
-          <Ionicons name="wallet" size={20} color="#3D51E0" />
-          <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Budget Kategori</Text>
-          <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-        </Pressable>
-
-        {/* --- Keamanan: PIN --- */}
-        <View className="mt-2">
-          <Text className="mb-2 ml-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Keamanan</Text>
-        </View>
-
-        {!pinLoaded ? null : !pinEnabled ? (
-          <Pressable
-            onPress={() => {
-              setPinModal("enable");
-              setPinModalVisible(true);
-            }}
-            className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-          >
-            <Ionicons name="lock-closed" size={20} color="#3D51E0" />
-            <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Aktifkan PIN</Text>
-            <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-          </Pressable>
-        ) : (
-          <>
-            <Pressable
-              onPress={() => {
-                setPinModal("change");
-                setPinModalVisible(true);
-              }}
-              className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-            >
-              <Ionicons name="lock-closed" size={20} color="#3D51E0" />
-              <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Ubah PIN</Text>
-              <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setPinModal("disable");
-                setPinModalVisible(true);
-              }}
-              className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80"
-            >
-              <Ionicons name="lock-open" size={20} color="#8A94A6" />
-              <Text className="flex-1 font-sans-semibold text-sm text-saldio-muted dark:text-saldio-dark-muted">Nonaktifkan PIN</Text>
-              <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
-            </Pressable>
-          </>
-        )}
-
-      </View>
+        />
+      </MenuGroup>
 
       <Text className="mt-8 text-center font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
         Saldio · data milikmu, di Drive milikmu
@@ -329,5 +287,54 @@ export function ProfileScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+
+/** Kelompok menu: label kecil + satu kartu berisi baris-baris dengan garis pemisah. */
+function MenuGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  const rows = React.Children.toArray(children).flatMap((c) =>
+    React.isValidElement(c) && c.type === React.Fragment
+      ? React.Children.toArray((c.props as { children?: React.ReactNode }).children)
+      : [c]
+  );
+  return (
+    <View className="mt-5">
+      <Text className="mb-1.5 ml-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">{title}</Text>
+      <View className="overflow-hidden rounded-2xl bg-white dark:bg-saldio-surface">
+        {rows.map((row, i) => (
+          <View key={i} className={i > 0 ? "border-t border-saldio-border dark:border-saldio-dark-border" : ""}>
+            {row}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function MenuRow({
+  icon,
+  label,
+  onPress,
+  tone = "default",
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  onPress: () => void;
+  tone?: "default" | "muted" | "danger";
+}) {
+  const iconColor = tone === "danger" ? "#E23B3B" : tone === "muted" ? "#8A94A6" : "#3D51E0";
+  const textClass =
+    tone === "danger"
+      ? "text-saldio-red dark:text-saldio-dark-red"
+      : tone === "muted"
+        ? "text-saldio-muted dark:text-saldio-dark-muted"
+        : "text-saldio-ink dark:text-saldio-dark-ink";
+  return (
+    <Pressable onPress={onPress} className="flex-row items-center gap-3 px-4 py-3 active:opacity-70">
+      <Ionicons name={icon} size={18} color={iconColor} />
+      <Text className={`flex-1 font-sans-semibold text-sm ${textClass}`}>{label}</Text>
+      <Ionicons name="chevron-forward" size={16} color="#8A94A6" />
+    </Pressable>
   );
 }

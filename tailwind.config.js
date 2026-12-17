@@ -1,3 +1,11 @@
+// Skala jarak kompak (≈85% dari default Tailwind) supaya padding, gap, dan
+// tinggi elemen pas untuk layar HP tanpa mengubah gaya/warna.
+const SPACING_SCALE = 0.85;
+const spacing = { px: "1px", 0: "0px" };
+for (const k of [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 96]) {
+  spacing[k] = `${Math.round(k * 4 * SPACING_SCALE * 10) / 10}px`;
+}
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [ 
@@ -7,6 +15,7 @@ module.exports = {
   darkMode: "class",
   presets: [require("nativewind/preset")],
   theme: {
+    spacing,
     extend: {
       // Skala tipografi kompak — layar HP terasa lega, sesuai arah desain
       fontSize: {
