@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { ListGroup } from "../components/ListGroup";
@@ -22,6 +22,7 @@ import { Band, SectionHeader, TABULAR } from "../components/Section";
 export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   const { data, setCategoryBudget, removeCategoryBudget } = useAppData();
   const { isDark } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const blue = useDarkColor("blue");
   const muted = useDarkColor("muted");
   const customCats = data.customCategories ?? [];
@@ -95,7 +96,15 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   const plain = (n: number) => formatRupiah(n).replace(/^Rp\s?/, "");
 
   return (
-    <Screen surface header={<ScreenHeader title="Budget Kategori" right={<MonthPicker value={ym} options={months} onChange={setYm} />} />}>
+    <Screen
+      surface
+      header={
+        <ScreenHeader
+          title={width / fontScale < 390 ? "Budget" : "Budget Kategori"}
+          right={<MonthPicker value={ym} options={months} onChange={setYm} />}
+        />
+      }
+    >
       <Text className="font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
         {budgets.length} budget aktif · limit berlaku sama tiap bulan, hanya realisasinya yang berubah.
       </Text>
