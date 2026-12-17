@@ -233,6 +233,11 @@ export function AssetsScreen() {
     return `${String(p).replace(".", ",")}%`;
   };
 
+  /** Porsi likuid vs emas untuk bar di kartu atas (total ada di Beranda). */
+  const splitBase = Math.max(liquid, 0) + Math.max(gold, 0);
+  const splitPct = (value: number) =>
+    splitBase > 0 ? `${Math.round((Math.max(value, 0) / splitBase) * 100)}%` : "0%";
+
   const title = (
     <Text className="mb-4 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Semua Aset</Text>
   );
@@ -259,25 +264,28 @@ export function AssetsScreen() {
       title={title}
       heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
       heroTop={
-        <>
-          <Text className="font-sans text-sm text-white/75">Total Aset + Emas</Text>
-          <Text className="mt-2 font-mono-bold text-xl text-white">{formatRupiah(total)}</Text>
-        </>
+        <View className="flex-row justify-between">
+          <View>
+            <Text className="font-sans text-sm text-white/75">Aset Likuid</Text>
+            <Text className="mt-2 font-mono-bold text-lg text-white">{formatRupiah(liquid)}</Text>
+          </View>
+          <View className="items-end">
+            <Text className="font-sans text-sm text-white/75">🪙 Emas · {formatGrams(grams, false)} g</Text>
+            <Text className="mt-2 font-mono-bold text-lg text-white">{formatRupiah(gold)}</Text>
+          </View>
+        </View>
       }
       heroBottom={
-        <>
-          <View className="my-4 h-px bg-white/20" />
-          <View className="flex-row justify-between">
-            <View>
-              <Text className="font-sans text-xs text-white/70">Aset Likuid</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">{formatRupiah(liquid)}</Text>
-            </View>
-            <View className="items-end">
-              <Text className="font-sans text-xs text-white/70">🪙 Emas ({formatGrams(grams, false)} g)</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">{formatRupiah(gold)}</Text>
-            </View>
+        <View className="mt-4">
+          <View className="h-1.5 flex-row overflow-hidden rounded-full bg-white/20">
+            <View style={{ flex: Math.max(liquid, 0) }} className="bg-white" />
+            <View style={{ flex: Math.max(gold, 0) }} className="bg-saldio-gold" />
           </View>
-        </>
+          <View className="mt-2 flex-row justify-between">
+            <Text className="font-sans text-xs text-white/70">{splitPct(liquid)} likuid</Text>
+            <Text className="font-sans text-xs text-white/70">{splitPct(gold)} emas</Text>
+          </View>
+        </View>
       }
     >
       {/* Komposisi aset */}
