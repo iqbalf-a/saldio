@@ -17,14 +17,23 @@ interface Props {
 }
 
 /** Menu aksi (dibuka tombol "⋯") — lembar pilihan di bagian bawah layar. */
+function outline(name: string): string {
+  if (name.endsWith("-outline")) return name;
+  const glyphs = (Ionicons as unknown as { glyphMap?: Record<string, number> }).glyphMap;
+  return glyphs && `${name}-outline` in glyphs ? `${name}-outline` : name;
+}
+
 export function ActionMenu({ visible, onClose, items }: Props) {
-  const iconColor = useDarkColor("blue");
+  const iconColor = useDarkColor("soft");
   const dangerColor = useDarkColor("red");
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable className="flex-1 justify-end bg-black/40" onPress={onClose}>
-        <View className="mx-4 mb-6 rounded-3xl bg-white dark:bg-saldio-dark-card p-2">
+        <Pressable onPress={() => {}} className="rounded-t-2xl bg-white pb-6 pt-2 dark:bg-saldio-dark-card">
+          <View className="mb-1 items-center py-1.5">
+            <View className="h-1 w-9 rounded-full bg-saldio-border dark:bg-saldio-dark-border" />
+          </View>
           {items.map((item) => (
             <Pressable
               key={item.label}
@@ -32,15 +41,11 @@ export function ActionMenu({ visible, onClose, items }: Props) {
                 onClose();
                 item.onPress();
               }}
-              className="flex-row items-center gap-3 rounded-2xl px-4 py-3.5 active:bg-saldio-bg dark:bg-saldio-dark-bg dark:active:bg-saldio-dark-bg"
+              className="min-h-[52px] flex-row items-center gap-4 px-5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
             >
-              <Ionicons
-                name={item.icon as never}
-                size={18}
-                color={item.destructive ? dangerColor : iconColor}
-              />
+              <Ionicons name={outline(item.icon) as never} size={21} color={item.destructive ? dangerColor : iconColor} />
               <Text
-                className={`font-sans-semibold text-base ${
+                className={`font-sans text-[15.5px] ${
                   item.destructive ? "text-saldio-red dark:text-saldio-dark-red" : "text-saldio-ink dark:text-saldio-dark-ink"
                 }`}
               >
@@ -48,13 +53,11 @@ export function ActionMenu({ visible, onClose, items }: Props) {
               </Text>
             </Pressable>
           ))}
-          <Pressable
-            onPress={onClose}
-            className="mt-1 items-center rounded-2xl border-t border-saldio-border dark:border-saldio-dark-border px-4 py-3.5 active:bg-saldio-bg dark:bg-saldio-dark-bg dark:active:bg-saldio-dark-bg"
-          >
-            <Text className="font-sans-semibold text-base text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
+          <View className="mx-5 mt-2 h-px bg-saldio-border dark:bg-saldio-dark-border" />
+          <Pressable onPress={onClose} className="min-h-[52px] items-center justify-center px-5 active:opacity-70">
+            <Text className="font-sans-medium text-[15.5px] text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
           </Pressable>
-        </View>
+        </Pressable>
       </Pressable>
     </Modal>
   );

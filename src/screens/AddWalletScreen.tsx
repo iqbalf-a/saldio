@@ -1,5 +1,5 @@
 ﻿import React, { useState } from "react";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -8,6 +8,9 @@ import type { WalletTemplateKey } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
 import { useTheme } from '../components/ThemeProvider';
+import { FieldLabel, FormSwitch, INPUT_BOX, Note } from "../components/Form";
+import { TABULAR } from "../components/Section";
+import { useDarkColor } from "../lib/darkColors";
 
 type Selection = WalletTemplateKey | "gold";
 
@@ -31,6 +34,7 @@ function parseRupiahInput(s: string): number {
 export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
   const { addWallet } = useAppData();
   const { isDark } = useTheme();
+  const soft = useDarkColor("soft");
   const [selected, setSelected] = useState<Selection>("bank_jago");
   const [name, setName] = useState("");
   const [balanceInput, setBalanceInput] = useState("");
@@ -66,12 +70,24 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
     navigation.replace("WalletDetail", { walletId: wallet.id });
   };
 
-  return (
-    <Screen header={<ScreenHeader title="Tambah Dompet" />}>
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const info = isGold
+    ? { icon: "information-circle-outline", text: "Dicatat dalam gram, nilai mengikuti harga per gram." }
+    : selected === "custom"
+      ? { icon: "information-circle-outline", text: "Nama bebas, transaksi dicatat manual." }
+      : template!.supportsPdfImport
+        ? { icon: "document-text-outline", text: `Mendukung impor mutasi PDF dari aplikasi ${template!.label}.` }
+        : { icon: "information-circle-outline", text: "Transaksi dicatat manual." };
 
-      <Text className="mb-2.5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Pilih template</Text>
+  return (
+    <Screen
+      surface
+      header={<ScreenHeader title="Tambah Dompet" />}
+      footer={<PrimaryButton label="Buat Dompet" onPress={submit} disabled={!canSubmit} />}
+    >
+      <FieldLabel>Pilih jenis</FieldLabel>
       {/* Grid ringkas 4 kolom supaya form di bawahnya langsung terlihat. */}
-      <View className="flex-row flex-wrap gap-y-2.5" style={{ columnGap: "2%" }}>
+      <View className="flex-row flex-wrap gap-y-2" style={{ columnGap: "2%" }}>
         {[...GRID_ORDER, "gold" as const].map((key) => {
           const gold = key === "gold";
           const badge = gold ? null : TEMPLATE_BADGES[key];
@@ -83,28 +99,27 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
               onPress={() => setSelected(key)}
               accessibilityLabel={label}
               accessibilityState={{ selected: active }}
-              className={`w-[23.5%] items-center rounded-2xl border-2 px-1 py-2.5 active:opacity-80 ${
-                gold ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg" : "bg-white dark:bg-saldio-surface"
-              } ${active ? (gold ? "border-saldio-gold" : "border-saldio-blue") : "border-transparent"}`}
+              className={`w-[23.5%] items-center rounded-[10px] border px-1 py-2.5 active:opacity-80 ${
+                active
+                  ? "border-saldio-blue bg-saldio-sky dark:border-saldio-dark-blue dark:bg-saldio-dark-sky"
+                  : "border-saldio-border dark:border-saldio-dark-border"
+              }`}
             >
-              <View
-                className="h-10 w-10 items-center justify-center rounded-xl"
-                style={{ backgroundColor: gold ? "rgba(255,255,255,0.7)" : badge!.background }}
-              >
+              <View className="h-9 w-9 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg">
                 {gold ? (
-                  <Ionicons name="server" size={17} color="#B08415" />
+                  <Ionicons name="server-outline" size={17} color={soft} />
                 ) : key === "custom" ? (
-                  <Ionicons name="pencil" size={17} color={badge!.color} />
+                  <Ionicons name="create-outline" size={17} color={soft} />
                 ) : (
-                  <Text className="font-sans-bold text-sm" style={{ color: badge!.color }}>
+                  <Text className="font-sans-semibold text-[13px]" style={{ color: soft }}>
                     {badge!.initials}
                   </Text>
                 )}
               </View>
               <Text
                 numberOfLines={1}
-                className={`mt-1.5 font-sans-semibold text-xs ${
-                  gold ? "text-saldio-gold-ink dark:text-saldio-dark-gold-ink" : "text-saldio-ink dark:text-saldio-dark-ink"
+                className={`mt-1.5 font-sans-medium text-[12.5px] ${
+                  active ? "text-saldio-blue dark:text-saldio-dark-blue" : "text-saldio-ink dark:text-saldio-dark-ink"
                 }`}
               >
                 {label}
@@ -113,101 +128,47 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
           );
         })}
       </View>
+      <Note icon={info.icon} className="mt-2.5">
+        {info.text}
+      </Note>
 
-      {/* Keterangan template terpilih */}
-      <View className="mt-2.5 flex-row items-center gap-1.5 px-1">
-        {isGold ? (
-          <>
-            <Ionicons name="information-circle" size={14} color="#B08415" />
-            <Text className="flex-1 font-sans text-xs text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
-              Dicatat dalam gram, nilai mengikuti harga per gram.
-            </Text>
-          </>
-        ) : selected === "custom" ? (
-          <>
-            <Ionicons name="information-circle" size={14} color="#7D828C" />
-            <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-              Nama bebas, transaksi dicatat manual.
-            </Text>
-          </>
-        ) : template!.supportsPdfImport ? (
-          <>
-            <Ionicons name="document-text" size={13} color="#0E8A4E" />
-            <Text className="flex-1 font-sans text-xs text-saldio-green dark:text-saldio-dark-green">
-              Mendukung impor mutasi PDF dari aplikasi {template!.label}.
-            </Text>
-          </>
-        ) : (
-          <>
-            <Ionicons name="information-circle" size={14} color="#7D828C" />
-            <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-              Transaksi dicatat manual.
-            </Text>
-          </>
-        )}
-      </View>
-
-      {/* Detail dompet */}
-      <Text className="mb-2.5 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Detail dompet</Text>
-      <View className="rounded-2xl border-2 border-saldio-blue bg-white dark:bg-saldio-surface px-4 py-3">
-        <Text className="font-sans text-xs text-saldio-blue">Nama dompet</Text>
+      <View className="mt-6">
+        <FieldLabel>Nama dompet</FieldLabel>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder={placeholderName}
-          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-          className="mt-1 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
+          placeholderTextColor={placeholderColor}
+          className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
         />
       </View>
 
-      <View className="mt-3 rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
-        <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-          {isGold ? "Gram awal (opsional)" : "Saldo awal"}
-        </Text>
-        {isGold ? (
+      <View className="mt-5">
+        <FieldLabel>{isGold ? "Gram awal (opsional)" : "Saldo awal"}</FieldLabel>
+        <View className={`${INPUT_BOX} h-12 flex-row items-center gap-1.5 px-3.5`}>
+          {!isGold ? <Text className="font-sans-medium text-[15px] text-saldio-muted dark:text-saldio-dark-muted">Rp</Text> : null}
           <TextInput
-            value={grams}
-            onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
+            value={isGold ? grams : balanceInput}
+            onChangeText={(v) => (isGold ? setGrams(v.replace(/[^0-9.,]/g, "")) : setBalanceInput(formatRupiahInput(v)))}
             placeholder="0"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-            className="mt-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
+            placeholderTextColor={placeholderColor}
+            style={{ ...TABULAR, minWidth: 0 }}
+            className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink"
           />
-        ) : (
-          <View className="flex-row items-center">
-            <Text className="font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">Rp</Text>
-            <TextInput
-              value={balanceInput}
-              onChangeText={(v) => setBalanceInput(formatRupiahInput(v))}
-              placeholder="0"
-              keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-              className="mt-0 flex-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
-            />
-          </View>
-        )}
+          {isGold ? <Text className="font-sans text-[15px] text-saldio-muted dark:text-saldio-dark-muted">gram</Text> : null}
+        </View>
       </View>
 
-      <View className="mt-3 flex-row items-center justify-between rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
+      <View className="mt-5 flex-row items-center justify-between border-t border-saldio-border pt-4 dark:border-saldio-dark-border">
         <View className="flex-1 pr-3">
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            Hitung ke Total Aset
-          </Text>
-          <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-            Matikan untuk dompet yang sumbernya sudah dihitung di dompet lain (mis. dompet
-            pengeluaran harian), supaya tidak dobel di Total Aset.
+          <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Hitung ke Total Aset</Text>
+          <Text className="mt-0.5 font-sans text-[13px] leading-[18px] text-saldio-muted dark:text-saldio-dark-muted">
+            Matikan untuk dompet yang sumbernya sudah dihitung di dompet lain (mis. dompet pengeluaran harian), supaya
+            tidak dobel di Total Aset.
           </Text>
         </View>
-        <Switch value={includeInTotal} onValueChange={setIncludeInTotal} />
-      </View>
-
-      <View className="mt-6">
-        <PrimaryButton
-          label="Buat Dompet"
-          onPress={submit}
-          disabled={!canSubmit}
-          variant={isGold ? "gold" : "primary"}
-        />
+        <FormSwitch value={includeInTotal} onValueChange={setIncludeInTotal} />
       </View>
     </Screen>
   );

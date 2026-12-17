@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { categoryByKey } from "../lib/categories";
 import { useAppData } from "../state/AppDataContext";
 import { useDarkColor } from "../lib/darkColors";
+import { useTheme } from "./ThemeProvider";
 
 /** Pakai varian ikon garis bila tersedia (lebih tenang daripada ikon penuh). */
 function outlineIcon(name: string): string {
@@ -27,11 +28,14 @@ export function CategoryIcon({
 }) {
   const { data } = useAppData();
   const soft = useDarkColor("soft");
+  const { isDark } = useTheme();
   const cat = categoryByKey(category, data.customCategories);
+  // Latar pastel terlalu terang di mode gelap; pakai warna kategori transparan.
+  const tintBg = isDark && /^#[0-9a-f]{6}$/i.test(cat.color) ? `${cat.color}2E` : cat.background;
   return (
     <View
       className={`items-center justify-center rounded-full ${tinted ? "" : "bg-saldio-bg dark:bg-saldio-dark-bg"}`}
-      style={{ width: size, height: size, ...(tinted ? { backgroundColor: cat.background } : null) }}
+      style={{ width: size, height: size, ...(tinted ? { backgroundColor: tintBg } : null) }}
     >
       <Ionicons name={outlineIcon(cat.icon) as never} size={size * 0.46} color={tinted ? cat.color : soft} />
     </View>

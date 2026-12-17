@@ -8,6 +8,7 @@ import { TABULAR } from "../components/Section";
 import { ActionMenu } from "../components/ActionMenu";
 import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
+import { ListGroup } from "../components/ListGroup";
 import { TrendLine } from "../components/charts/TrendLine";
 import {
   formatGrams,
@@ -23,6 +24,7 @@ import type { Wallet } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeStackParamList } from "../navigation/types";
 import { useTheme } from "../components/ThemeProvider";
+import { useDarkColor } from "../lib/darkColors";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type TxFilter = "Semua" | "Beli" | "Jual";
@@ -35,6 +37,10 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [priceMenuDate, setPriceMenuDate] = useState<string | null>(null);
   const { isDark } = useTheme();
+  const soft = useDarkColor("soft");
+  const blue = useDarkColor("blue");
+  const green = useDarkColor("green");
+  const red = useDarkColor("red");
 
   const grams = goldGrams(data, wallet);
   const value = goldValue(data, wallet);
@@ -172,18 +178,19 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
         showsVerticalScrollIndicator={false}
       >
       {/* Riwayat harga */}
-      <View className="mt-4 rounded-3xl bg-white dark:bg-saldio-surface p-4">
-        <View className="flex-row items-center justify-between">
-          <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Riwayat harga</Text>
+      <View className="mt-2">
+        <View className="flex-row items-center justify-between pb-1.5 pt-4">
+          <Text className="font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">Riwayat harga</Text>
           {change30 !== null ? (
             <View className="flex-row items-center gap-1">
               <Ionicons
                 name={change30 >= 0 ? "trending-up" : "trending-down"}
                 size={14}
-                color={change30 >= 0 ? "#0E8A4E" : "#D23B2F"}
+                color={change30 >= 0 ? green : red}
               />
               <Text
-                className={`font-sans-semibold text-xs ${
+                style={TABULAR}
+                className={`font-sans-medium text-[13px] ${
                   change30 >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
                 }`}
               >
@@ -195,11 +202,11 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
         </View>
 
         {priceLog.length === 0 ? (
-          <View className="mt-4 items-center rounded-2xl border-2 border-dashed border-saldio-gold/40 px-6 py-8">
-            <Text className="font-sans-semibold text-sm text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
+          <View className="mt-2 items-center rounded-xl border border-dashed border-saldio-border px-6 py-8 dark:border-saldio-dark-border">
+            <Text className="font-sans-semibold text-[14px] text-saldio-ink dark:text-saldio-dark-ink">
               Belum ada catatan harga
             </Text>
-            <Text className="mt-1.5 text-center font-sans text-xs leading-4 text-saldio-muted dark:text-saldio-dark-muted">
+            <Text className="mt-1.5 text-center font-sans text-[13px] leading-[18px] text-saldio-muted dark:text-saldio-dark-muted">
               Setiap kali harga Pegadaian berubah, catat di sini — riwayatnya akan tampil sebagai
               grafik.
             </Text>
@@ -210,7 +217,7 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
               <View className="mt-3">
                 <TrendLine
                   values={[...priceLog].reverse().map((p) => p.pricePerGram)}
-                  color="#C9A227"
+                  color={blue}
                 />
               </View>
             ) : null}
@@ -222,16 +229,17 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
                   <Pressable
                     key={p.date}
                     onLongPress={() => setPriceMenuDate(p.date)}
-                    className="flex-row items-center justify-between py-2 active:opacity-70"
+                    className="flex-row items-center justify-between border-b border-saldio-border py-2.5 active:opacity-70 dark:border-saldio-dark-border"
                   >
-                    <Text className="w-24 font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">
+                    <Text className="w-24 font-sans text-[13px] text-saldio-soft dark:text-saldio-dark-soft">
                       {formatMediumDate(p.date)}
                     </Text>
-                    <Text className="flex-1 text-center font-mono-medium text-sm text-saldio-ink dark:text-saldio-dark-ink">
+                    <Text style={TABULAR} className="flex-1 text-center font-sans-medium text-[14px] text-saldio-ink dark:text-saldio-dark-ink">
                       {formatRupiah(p.pricePerGram)}
                     </Text>
                     <Text
-                      className={`w-20 text-right font-mono-medium text-xs ${
+                      style={TABULAR}
+                      className={`w-20 text-right font-sans-medium text-[13px] ${
                         delta === null
                           ? "text-saldio-muted dark:text-saldio-dark-muted"
                           : delta >= 0
@@ -281,80 +289,71 @@ export function GoldWalletView({ wallet }: { wallet: Wallet }) {
       </View>
 
       {/* Transaksi emas */}
-      <View className="mb-2 mt-6 flex-row items-center justify-between">
-        <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Transaksi emas</Text>
+      <View className="mt-4 flex-row items-center justify-between pb-1.5 pt-4">
+        <Text className="font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">Transaksi emas</Text>
         <Pressable
           onPress={cycleFilter}
-          className="flex-row items-center gap-1 rounded-full bg-white dark:bg-saldio-surface px-4 py-2 active:opacity-70"
+          accessibilityLabel={`Filter: ${filter}`}
+          className="flex-row items-center gap-1 rounded-full border border-saldio-border px-3 py-1.5 active:opacity-70 dark:border-saldio-dark-border"
         >
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{filter}</Text>
-          <Ionicons name="chevron-down" size={14} color="#5C616B" />
+          <Text className="font-sans-medium text-[13px] text-saldio-ink dark:text-saldio-dark-ink">{filter}</Text>
+          <Ionicons name="chevron-down" size={13} color={soft} />
         </Pressable>
       </View>
 
       {goldTxs.length === 0 && filter === "Semua" ? (
         <EmptyState
-          icon="server"
-          iconColor="#B08415"
-          iconBackground="#FBF3DC"
+          icon="server-outline"
           title="Belum ada emas"
           description={'Catat pembelian pertamamu dalam gram, misalnya "Beli 0,5 g".'}
           actionLabel="Catat Pembelian Emas"
-          actionVariant="gold"
           onAction={() => navigation.navigate("AddTransaction", { walletId: wallet.id })}
         />
       ) : (
-        <View className="rounded-3xl bg-white dark:bg-saldio-surface px-4 py-1">
+        <ListGroup flush inset={70}>
           {goldTxs.length === 0 ? (
-            <Text className="py-8 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
+            <Text className="py-8 text-center font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">
               Tidak ada transaksi {filter.toLowerCase()}.
             </Text>
           ) : (
             goldTxs.map((t) => {
               const isBuy = t.type === "buy_gold";
               return (
-                <View key={t.id} className="flex-row items-center gap-3 py-3">
-                  <View
-                    className={`h-11 w-11 items-center justify-center rounded-2xl ${
-                      isBuy ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg" : "bg-saldio-red-bg dark:bg-saldio-dark-red-bg"
-                    }`}
-                  >
-                    <Ionicons name={isBuy ? "cart" : "hand-left"} size={18} color={isBuy ? "#B08415" : "#D23B2F"} />
+                <View key={t.id} className="flex-row items-center gap-3.5 px-5 py-3">
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg">
+                    <Ionicons name={isBuy ? "add" : "remove"} size={18} color={soft} />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
+                    <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
                       {t.note || (isBuy ? "Beli emas" : "Jual emas")}
                     </Text>
-                    <View className="mt-1 flex-row items-center gap-1.5">
-                      <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                        {formatMediumDate(t.date)}
-                      </Text>
-                      <View className="rounded-md bg-saldio-bg dark:bg-saldio-dark-bg px-1.5 py-0.5">
-                        <Text className="font-sans-medium text-[10px] text-saldio-soft dark:text-saldio-dark-soft">Manual</Text>
-                      </View>
-                    </View>
+                    <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                      {formatMediumDate(t.date)}
+                    </Text>
                   </View>
                   <Text
-                    className={`font-mono-semibold text-sm ${
-                      isBuy ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
+                    style={TABULAR}
+                    className={`font-sans-medium text-[15px] ${
+                      isBuy ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-ink dark:text-saldio-dark-ink"
                     }`}
                   >
-                    {formatSignedGrams(isBuy ? t.grams ?? 0 : -(t.grams ?? 0))}
+                    {formatSignedGrams(isBuy ? t.grams ?? 0 : -(t.grams ?? 0)).replace("-", "−")}
                   </Text>
                 </View>
               );
             })
           )}
-        </View>
+        </ListGroup>
       )}
 
       {/* Tombol tambah transaksi emas */}
       {goldTxs.length > 0 || filter !== "Semua" ? (
         <Pressable
           onPress={() => navigation.navigate("AddTransaction", { walletId: wallet.id })}
-          className="mt-4 h-12 items-center justify-center rounded-full bg-saldio-gold active:opacity-80"
+          className="mt-4 h-12 flex-row items-center justify-center gap-1.5 rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
         >
-          <Text className="font-sans-semibold text-sm text-white">Catat Transaksi Emas</Text>
+          <Ionicons name="add" size={18} color={blue} />
+          <Text className="font-sans-semibold text-[15px] text-saldio-blue dark:text-saldio-dark-blue">Catat transaksi emas</Text>
         </Pressable>
       ) : null}
       </ScrollView>

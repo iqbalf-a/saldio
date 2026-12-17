@@ -60,6 +60,8 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
   const { data, deleteWallet } = useAppData();
   const deleteWithUndo = useDeleteWithUndo();
   const soft = useDarkColor("soft");
+  const blue = useDarkColor("blue");
+  const red = useDarkColor("red");
   const confirm = useConfirm();
   const wallet = data.wallets.find((w) => w.id === route.params.walletId);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -156,22 +158,18 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                   onPress={toggleSelectAll}
                   hitSlop={8}
                   accessibilityLabel="Pilih semua"
-                  className="h-9 w-9 items-center justify-center rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
+                  className="h-9 w-9 items-center justify-center active:opacity-60"
                 >
-                  <Ionicons name="checkmark-done" size={18} color="#2F45C8" />
+                  <Ionicons name="checkmark-done-outline" size={21} color={blue} />
                 </Pressable>
                 <Pressable
                   onPress={onBulkDelete}
                   disabled={selectedIds.size === 0}
                   hitSlop={8}
                   accessibilityLabel="Hapus yang dipilih"
-                  className={`h-9 w-9 items-center justify-center rounded-xl active:opacity-70 ${
-                    selectedIds.size === 0
-                      ? "bg-saldio-bg dark:bg-saldio-dark-bg opacity-40"
-                      : "bg-saldio-red-bg dark:bg-saldio-dark-red-bg"
-                  }`}
+                  className={`h-9 w-9 items-center justify-center active:opacity-60 ${selectedIds.size === 0 ? "opacity-40" : ""}`}
                 >
-                  <Ionicons name="trash" size={18} color="#D23B2F" />
+                  <Ionicons name="trash-outline" size={20} color={red} />
                 </Pressable>
               </View>
             }

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Switch, Text, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Text, TextInput, View } from "react-native";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
-import { TEMPLATE_BADGES, WALLET_TEMPLATES } from "../lib/templates";
+import { WalletBadge } from "../components/WalletBadge";
+import { FieldLabel, FormSwitch, INPUT_BOX } from "../components/Form";
+import { TABULAR } from "../components/Section";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
-import { useDarkColor } from "../lib/darkColors";
 import { useTheme } from '../components/ThemeProvider';
 
 /** Format Rupiah input as user types: "1500000" → "1.500.000", "1500000,50" → "1.500.000,50" */
@@ -29,7 +29,6 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
   const wallet = data.wallets.find((w) => w.id === route.params.walletId);
   const [name, setName] = useState(wallet?.name ?? "");
   const isGold = wallet?.type === "gold";
-  const cardColor = useDarkColor("card");
   const { isDark } = useTheme();
 
   const [balanceInput, setBalanceInput] = useState(
@@ -59,99 +58,59 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
     navigation.goBack();
   };
 
-  return (
-    <Screen header={<ScreenHeader title="Edit Dompet" />}>
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
 
-      <View className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 mb-4">
-        <View
-          className="h-11 w-11 items-center justify-center rounded-2xl"
-          style={{
-            backgroundColor: TEMPLATE_BADGES[wallet.template]?.background ?? cardColor,
-          }}
-        >
-          {wallet.type === "gold" ? (
-            <Ionicons name="server" size={18} color="#B08415" />
-          ) : wallet.template === "custom" ? (
-            <Ionicons name="pencil" size={18} color="#5C616B" />
-          ) : (
-            <Text
-              className="font-sans-bold text-base"
-              style={{ color: TEMPLATE_BADGES[wallet.template]?.color ?? "#5C616B" }}
-            >
-              {TEMPLATE_BADGES[wallet.template]?.initials ?? "Ku"}
-            </Text>
-          )}
-        </View>
+  return (
+    <Screen
+      surface
+      header={<ScreenHeader title="Edit Dompet" />}
+      footer={<PrimaryButton label="Simpan Perubahan" onPress={submit} disabled={!canSubmit} />}
+    >
+      <View className="mb-5 flex-row items-center gap-3 border-b border-saldio-border pb-4 dark:border-saldio-dark-border">
+        <WalletBadge name={wallet.name} template={wallet.template} type={wallet.type} size={40} />
         <View className="flex-1">
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{wallet.name}</Text>
-          <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+          <Text className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">{wallet.name}</Text>
+          <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
             {isGold ? "Dompet emas" : wallet.type === "cash" ? "Uang tunai" : "Rekening bank"}
           </Text>
         </View>
       </View>
 
-      <Text className="mb-3 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Nama dompet</Text>
-      <View className="rounded-2xl border-2 border-saldio-blue bg-white dark:bg-saldio-surface px-4 py-3">
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Nama dompet"
-          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-          className="font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
-        />
-      </View>
+      <FieldLabel>Nama dompet</FieldLabel>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder="Nama dompet"
+        placeholderTextColor={placeholderColor}
+        className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
+      />
 
-      <Text className="mb-3 mt-6 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">
-        {isGold ? "Gram awal" : "Saldo awal"}
-      </Text>
-      <View className="rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
-        <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-          {isGold ? "Masukkan jumlah gram emas" : "Masukkan saldo awal"}
-        </Text>
-        {isGold ? (
+      <View className="mt-5">
+        <FieldLabel>{isGold ? "Gram awal" : "Saldo awal"}</FieldLabel>
+        <View className={`${INPUT_BOX} h-12 flex-row items-center gap-1.5 px-3.5`}>
+          {!isGold ? <Text className="font-sans-medium text-[15px] text-saldio-muted dark:text-saldio-dark-muted">Rp</Text> : null}
           <TextInput
-            value={grams}
-            onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
+            value={isGold ? grams : balanceInput}
+            onChangeText={(v) => (isGold ? setGrams(v.replace(/[^0-9.,]/g, "")) : setBalanceInput(formatRupiahInput(v)))}
             placeholder="0"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-            className="mt-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
+            placeholderTextColor={placeholderColor}
+            style={{ ...TABULAR, minWidth: 0 }}
+            className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink"
           />
-        ) : (
-          <View className="flex-row items-center">
-            <Text className="font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">Rp</Text>
-            <TextInput
-              value={balanceInput}
-              onChangeText={(v) => setBalanceInput(formatRupiahInput(v))}
-              placeholder="0"
-              keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-              className="mt-0 flex-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
-            />
-          </View>
-        )}
+          {isGold ? <Text className="font-sans text-[15px] text-saldio-muted dark:text-saldio-dark-muted">gram</Text> : null}
+        </View>
       </View>
 
-      <View className="mt-3 flex-row items-center justify-between rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
+      <View className="mt-5 flex-row items-center justify-between border-t border-saldio-border pt-4 dark:border-saldio-dark-border">
         <View className="flex-1 pr-3">
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            Hitung ke Total Aset
-          </Text>
-          <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-            Matikan untuk dompet yang sumbernya sudah dihitung di dompet lain (mis. dompet
-            pengeluaran harian), supaya tidak dobel di Total Aset.
+          <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Hitung ke Total Aset</Text>
+          <Text className="mt-0.5 font-sans text-[13px] leading-[18px] text-saldio-muted dark:text-saldio-dark-muted">
+            Matikan untuk dompet yang sumbernya sudah dihitung di dompet lain (mis. dompet pengeluaran harian), supaya
+            tidak dobel di Total Aset.
           </Text>
         </View>
-        <Switch value={includeInTotal} onValueChange={setIncludeInTotal} />
-      </View>
-
-      <View className="mt-8">
-        <PrimaryButton
-          label="Simpan Perubahan"
-          onPress={submit}
-          disabled={!canSubmit}
-          variant={isGold ? "gold" : "primary"}
-        />
+        <FormSwitch value={includeInTotal} onValueChange={setIncludeInTotal} />
       </View>
     </Screen>
   );

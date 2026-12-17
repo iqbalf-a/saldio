@@ -10,18 +10,23 @@ interface Props {
 }
 
 export function PrimaryButton({ label, onPress, disabled, loading, variant = "primary" }: Props) {
-  const bg =
-    disabled ? "bg-saldio-border dark:bg-saldio-dark-border" : variant === "gold" ? "bg-saldio-gold dark:bg-saldio-dark-gold" : "bg-saldio-blue dark:bg-saldio-dark-blue";
+  // Satu warna aksen untuk semua tombol utama; varian "gold" dipertahankan agar pemanggil lama tetap jalan.
+  void variant;
+  const bg = disabled ? "bg-saldio-bg dark:bg-saldio-dark-border" : "bg-saldio-blue dark:bg-saldio-dark-blue";
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      className={`h-[52px] items-center justify-center rounded-full ${bg} active:opacity-80`}
+      className={`h-12 items-center justify-center rounded-[10px] ${bg} active:opacity-80`}
     >
       {loading ? (
         <ActivityIndicator color="white" />
       ) : (
-        <Text className={`font-sans-semibold text-base ${disabled ? "text-saldio-muted dark:text-saldio-dark-muted" : "text-white"}`}>
+        <Text
+          className={`font-sans-semibold text-[15px] ${
+            disabled ? "text-saldio-muted dark:text-saldio-dark-muted" : "text-white dark:text-saldio-dark-bg"
+          }`}
+        >
           {label}
         </Text>
       )}

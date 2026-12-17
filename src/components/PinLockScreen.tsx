@@ -23,7 +23,7 @@ function PinDots({ filled, error, size = "lg" }: { filled: number; error: boolea
         <View
           key={i}
           className={`${dot} rounded-full ${
-            i < filled ? (error ? "bg-saldio-red dark:bg-red-400" : "bg-saldio-blue dark:bg-saldio-dark-blue") : "bg-saldio-border dark:bg-saldio-dark-border"
+            i < filled ? (error ? "bg-saldio-red dark:bg-saldio-dark-red" : "bg-saldio-blue dark:bg-saldio-dark-blue") : "bg-saldio-border dark:bg-saldio-dark-border"
           }`}
         />
       ))}
@@ -70,12 +70,9 @@ function PinKeypad({
                 key={key}
                 onPress={() => onDigit(key)}
                 disabled={disabled}
-                className={`${btn} items-center justify-center rounded-full active:opacity-70 ${
-                  lg ? "bg-white dark:bg-saldio-dark-card" : "bg-saldio-bg dark:bg-saldio-dark-bg"
-                }`}
-                style={lg ? { boxShadow: "0px 2px 8px rgba(23, 32, 90, 0.06)" } : undefined}
+                className={`${btn} items-center justify-center rounded-full bg-saldio-bg active:opacity-60 dark:bg-saldio-dark-bg`}
               >
-                <Text className={`font-sans-bold text-saldio-ink dark:text-saldio-dark-ink ${lg ? "text-2xl" : "text-lg"}`}>
+                <Text className={`font-sans-medium text-saldio-ink dark:text-saldio-dark-ink ${lg ? "text-2xl" : "text-lg"}`}>
                   {key}
                 </Text>
               </Pressable>
@@ -153,16 +150,14 @@ export function PinLockScreen({ onUnlock }: PinLockScreenProps) {
   usePinKeyboard({ onDigit: handleDigit, onDelete: handleDelete, disabled: loading });
 
   return (
-    <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-white dark:bg-saldio-dark-card" style={{ paddingTop: insets.top }}>
       <View className="flex-1 items-center justify-center px-8">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-saldio-blue/10 dark:bg-saldio-dark-blue/10">
-          <Ionicons name="lock-closed" size={30} color={blue} />
-        </View>
+        <Ionicons name="lock-closed-outline" size={30} color={blue} />
 
-        <Text className="mt-6 text-center font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">
+        <Text className="mt-5 text-center font-sans-semibold text-[20px] text-saldio-ink dark:text-saldio-dark-ink">
           Masukkan PIN
         </Text>
-        <Text className="mt-2 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
+        <Text className="mt-1.5 text-center font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">
           PIN diperlukan untuk membuka Saldio
         </Text>
 
@@ -329,13 +324,11 @@ export function PinModal({ visible, mode, oldPin: oldPinProp, onDone, onCancel, 
         onPress={onCancel}
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
       >
-        <Pressable className="w-full items-center rounded-3xl bg-white dark:bg-saldio-dark-card px-6 py-8" onPress={() => {}}>
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-saldio-blue/10 dark:bg-saldio-dark-blue/10">
-            <Ionicons name="lock-closed" size={28} color={blue} />
-          </View>
+        <Pressable className="w-full max-w-[360px] items-center rounded-2xl bg-white px-6 py-7 dark:bg-saldio-dark-card" onPress={() => {}}>
+          <Ionicons name="lock-closed-outline" size={26} color={blue} />
 
-          <Text className="mt-5 text-center font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
-          <Text className="mt-2 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">{subtitle}</Text>
+          <Text className="mt-4 text-center font-sans-semibold text-[17px] text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
+          <Text className="mt-1.5 text-center font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">{subtitle}</Text>
 
           <View className="mt-6">
             <PinDots filled={pin.length} error={!!error} size="sm" />

@@ -225,7 +225,7 @@ export function TrendLine({
               <Text className="font-sans text-[10px]" style={{ color: card, opacity: 0.75 }} numberOfLines={1}>
                 {tipLabels?.[active] ?? ""}
               </Text>
-              <Text className="font-mono-semibold text-xs" style={{ color: card }} numberOfLines={1}>
+              <Text className="font-sans-semibold text-xs" style={{ color: card }} numberOfLines={1}>
                 {formatValue(values[active])}
               </Text>
             </View>

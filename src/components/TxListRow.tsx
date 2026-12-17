@@ -56,6 +56,7 @@ export function TxListRow({
   const { data } = useAppData();
   const [menuOpen, setMenuOpen] = useState(false);
   const muted = useDarkColor("muted");
+  const checkColor = useDarkColor("card");
   const isGold = tx.type === "buy_gold" || tx.type === "sell_gold";
   const category = isGold ? "Emas" : tx.category;
   const label = categoryLabel(category, data.customCategories);
@@ -81,13 +82,11 @@ export function TxListRow({
     >
       {selectMode ? (
         <View
-          className={`h-6 w-6 items-center justify-center rounded-md ${
-            selected
-              ? "bg-saldio-blue dark:bg-saldio-dark-blue"
-              : "border-2 border-saldio-border dark:border-saldio-dark-border bg-white dark:bg-saldio-surface"
+          className={`h-[20px] w-[20px] items-center justify-center rounded-[5px] ${
+            selected ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "border-[1.5px] border-saldio-muted/50 dark:border-saldio-dark-muted/50"
           }`}
         >
-          {selected ? <Ionicons name="checkmark" size={14} color="white" /> : null}
+          {selected ? <Ionicons name="checkmark" size={14} color={checkColor} /> : null}
         </View>
       ) : null}
       <CategoryIcon category={category} size={38} />

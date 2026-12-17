@@ -21,6 +21,8 @@ interface ScreenProps {
    * Default: latar abu dengan kartu putih di atasnya.
    */
   surface?: boolean;
+  /** Bagian tetap di bawah (mis. tombol Simpan), tidak ikut scroll. */
+  footer?: React.ReactNode;
 }
 
 /** Wrapper layar: latar saldio-bg + safe area top. */
@@ -32,6 +34,7 @@ export function Screen({
   stickyHeaderIndices,
   bottomInset = 24,
   surface = false,
+  footer,
 }: ScreenProps) {
   const bg = surface ? "bg-white dark:bg-saldio-dark-card" : "bg-saldio-bg dark:bg-saldio-dark-bg";
   const insets = useSafeAreaInsets();
@@ -56,6 +59,11 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View className="border-t border-saldio-border bg-white px-5 pb-3 pt-3 dark:border-saldio-dark-border dark:bg-saldio-dark-card">
+          {footer}
+        </View>
+      ) : null}
     </View>
   );
 }

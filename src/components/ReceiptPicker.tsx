@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { useDarkColor } from "../lib/darkColors";
+import { INPUT_BOX } from "./Form";
 
 interface Props {
   value?: string;
@@ -67,6 +68,7 @@ async function captureFromCamera(): Promise<PickResult> {
 
 export function ReceiptPicker({ value, onChange }: Props) {
   const muted = useDarkColor("muted");
+  const red = useDarkColor("red");
   const [viewerOpen, setViewerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -106,15 +108,15 @@ export function ReceiptPicker({ value, onChange }: Props) {
   if (value) {
     return (
       <>
-        <View className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-3">
+        <View className={`${INPUT_BOX} flex-row items-center gap-3 p-3`}>
           <Pressable onPress={() => setViewerOpen(true)}>
             <Image source={{ uri: value }} style={{ width: 56, height: 56, borderRadius: 12 }} />
           </Pressable>
-          <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+          <Text className="flex-1 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
             Foto struk terlampir — ketuk untuk lihat penuh
           </Text>
           <Pressable onPress={() => onChange(undefined)} hitSlop={8} className="p-1">
-            <Ionicons name="trash" size={18} color="#D23B2F" />
+            <Ionicons name="trash-outline" size={18} color={red} />
           </Pressable>
         </View>
         <Modal visible={viewerOpen} transparent animationType="fade" onRequestClose={() => setViewerOpen(false)}>
@@ -135,29 +137,29 @@ export function ReceiptPicker({ value, onChange }: Props) {
         <Pressable
           onPress={handleCapture}
           disabled={busy}
-          className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-white dark:bg-saldio-surface p-3 active:opacity-70"
+          className={`${INPUT_BOX} h-12 flex-1 flex-row items-center justify-center gap-2 active:opacity-70`}
           style={busy ? { opacity: 0.6 } : undefined}
         >
           {busy ? (
             <ActivityIndicator size="small" color={muted} />
           ) : (
-            <Ionicons name="camera" size={18} color={muted} />
+            <Ionicons name="camera-outline" size={18} color={muted} />
           )}
-          <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">Ambil Foto</Text>
+          <Text className="font-sans-medium text-[14px] text-saldio-soft dark:text-saldio-dark-soft">Ambil Foto</Text>
         </Pressable>
       ) : null}
       <Pressable
         onPress={handlePick}
         disabled={busy}
-        className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-white dark:bg-saldio-surface p-3 active:opacity-70"
+        className={`${INPUT_BOX} h-12 flex-1 flex-row items-center justify-center gap-2 active:opacity-70`}
         style={busy ? { opacity: 0.6 } : undefined}
       >
         {busy ? (
           <ActivityIndicator size="small" color={muted} />
         ) : (
-          <Ionicons name="image" size={18} color={muted} />
+          <Ionicons name="image-outline" size={18} color={muted} />
         )}
-        <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">Pilih dari Galeri</Text>
+        <Text className="font-sans-medium text-[14px] text-saldio-soft dark:text-saldio-dark-soft">Pilih dari Galeri</Text>
       </Pressable>
     </View>
   );

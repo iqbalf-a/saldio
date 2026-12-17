@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { DatePickerField } from "../components/DatePickerField";
@@ -7,12 +7,15 @@ import { ReceiptPicker } from "../components/ReceiptPicker";
 import { WalletBadge } from "../components/WalletBadge";
 import { useToast } from "../components/Toast";
 import { hapticSuccess } from "../lib/haptics";
-import { CATEGORIES, allCategories } from "../lib/categories";
+import { allCategories } from "../lib/categories";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { ChoiceChip, FieldLabel, INPUT_BOX, UnderlineTabs } from "../components/Form";
+import { TABULAR } from "../components/Section";
 import { toISODate } from "../lib/format";
 import type { TransactionType } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
-import { useTheme } from '../components/ThemeProvider';
+import { useTheme } from "../components/ThemeProvider";
 
 /** Format Rupiah input as user types: "1500000" → "1.500.000", "1500000,50" → "1.500.000,50" */
 function formatRupiahInput(s: string): string {
@@ -27,38 +30,6 @@ function parseRupiahInput(s: string): number {
   const cleaned = s.replace(/\./g, "").replace(",", ".");
   const num = parseFloat(cleaned);
   return isNaN(num) ? 0 : num;
-}
-
-function TypeToggle({
-  options,
-  value,
-  onChange,
-  activeColor = "bg-saldio-blue",
-}: {
-  options: Array<{ key: string; label: string }>;
-  value: string;
-  onChange: (key: string) => void;
-  activeColor?: string;
-}) {
-  return (
-    <View className="flex-row rounded-full bg-white dark:bg-saldio-surface p-1">
-      {options.map((o) => (
-        <Pressable
-          key={o.key}
-          onPress={() => onChange(o.key)}
-          className={`flex-1 items-center rounded-full py-2.5 ${value === o.key ? activeColor : ""}`}
-        >
-          <Text
-            className={`font-sans-semibold text-sm ${
-              value === o.key ? "text-white" : "text-saldio-soft dark:text-saldio-dark-soft"
-            }`}
-          >
-            {o.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
 }
 
 export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"AddTransaction">) {
@@ -133,149 +104,128 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
     navigation.goBack();
   };
 
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const typeOptions = isGold
+    ? [
+        { key: "buy_gold", label: "Beli Emas" },
+        { key: "sell_gold", label: "Jual Emas" },
+      ]
+    : [
+        { key: "expense", label: "Pengeluaran" },
+        { key: "income", label: "Pemasukan" },
+      ];
+
   return (
-    <Screen header={<ScreenHeader title={isEdit ? "Edit Transaksi" : isGold ? "Catat Transaksi Emas" : "Tambah Transaksi"} />}>
+    <Screen
+      surface
+      header={<ScreenHeader title={isEdit ? "Edit Transaksi" : isGold ? "Catat Transaksi Emas" : "Tambah Transaksi"} />}
+      footer={<PrimaryButton label="Simpan Transaksi" onPress={submit} disabled={!canSubmit} />}
+    >
+      <UnderlineTabs options={typeOptions} value={txType} onChange={setTxType} />
 
-      {/* Pilih dompet (jika tidak dibuka dari dompet tertentu) */}
-      {!route.params?.walletId ? (
-        <View className="mb-4">
-          <Text className="mb-2 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Dompet</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {pickerWallets.map((w) => {
-              const active = w.id === walletId;
-              return (
-                <Pressable
-                  key={w.id}
-                  onPress={() => {
-                    setWalletId(w.id);
-                    setTxType(w.type === "gold" ? "buy_gold" : "expense");
-                  }}
-                  accessibilityState={{ selected: active }}
-                  className={`flex-row items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 ${
-                    active ? "bg-saldio-blue" : "bg-white dark:bg-saldio-dark-card"
-                  }`}
-                >
-                  <WalletBadge name={w.name} template={w.template} type={w.type} size={26} />
-                  <Text
-                    className={`font-sans-semibold text-sm ${
-                      active ? "text-white" : "text-saldio-ink dark:text-saldio-dark-ink"
-                    }`}
-                  >
-                    {w.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      <Text className="mb-2 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Jenis</Text>
-      {isGold ? (
-        <TypeToggle
-          options={[
-            { key: "buy_gold", label: "Beli Emas" },
-            { key: "sell_gold", label: "Jual Emas" },
-          ]}
-          value={txType}
-          onChange={setTxType}
-          activeColor="bg-saldio-gold"
-        />
-      ) : (
-        <TypeToggle
-          options={[
-            { key: "expense", label: "Pengeluaran" },
-            { key: "income", label: "Pemasukan" },
-          ]}
-          value={txType}
-          onChange={setTxType}
-        />
-      )}
-
-      <Text className="mb-2 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">
-        {isGold ? "Berat (gram)" : "Nominal"}
-      </Text>
-      <View className="rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3.5">
+      {/* Nominal — isian utama, dibuat paling besar */}
+      <View className="mt-5 border-b border-saldio-border pb-2 dark:border-saldio-dark-border">
+        <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+          {isGold ? "Berat (gram)" : "Nominal"}
+        </Text>
         {isGold ? (
-          <TextInput
-            value={grams}
-            onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
-            placeholder="0,5"
-            keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-            className="font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
-          />
+          <View className="mt-1 flex-row items-baseline gap-1.5">
+            <TextInput
+              value={grams}
+              onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
+              placeholder="0,5"
+              keyboardType="decimal-pad"
+              autoFocus={!isEdit}
+              accessibilityLabel="Berat emas dalam gram"
+              placeholderTextColor={placeholderColor}
+              style={{ ...TABULAR, minWidth: 0 }}
+              className="flex-1 font-sans-semibold text-[32px] text-saldio-ink dark:text-saldio-dark-ink"
+            />
+            <Text className="font-sans-medium text-[18px] text-saldio-muted dark:text-saldio-dark-muted">gram</Text>
+          </View>
         ) : (
-          <View className="flex-row items-center gap-1">
-            <Text className="font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink">Rp</Text>
+          <View className="mt-1 flex-row items-center gap-1.5">
+            <Text className="font-sans-semibold text-[22px] text-saldio-muted dark:text-saldio-dark-muted">Rp</Text>
             <TextInput
               value={amountInput}
               onChangeText={(v) => setAmountInput(formatRupiahInput(v))}
               placeholder="0"
               keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-              className="flex-1 font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
+              autoFocus={!isEdit}
+              accessibilityLabel="Nominal"
+              placeholderTextColor={placeholderColor}
+              style={{ ...TABULAR, minWidth: 0 }}
+              className="flex-1 font-sans-semibold text-[32px] text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>
         )}
       </View>
 
-      {!isGold ? (
-        <>
-          <Text className="mb-2 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Kategori</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {categories.map((c) => (
-              <Pressable
-                key={c.key}
-                onPress={() => setCategory(c.key)}
-                className={`rounded-full px-4 py-2 ${
-                  category === c.key ? "bg-saldio-blue" : "bg-white dark:bg-saldio-surface"
-                }`}
-              >
-                <Text
-                  className={`font-sans-semibold text-xs ${
-                    category === c.key ? "text-white" : "text-saldio-soft dark:text-saldio-dark-soft"
-                  }`}
-                >
-                  {c.label}
-                </Text>
-              </Pressable>
+      {/* Pilih dompet (jika tidak dibuka dari dompet tertentu) */}
+      {!route.params?.walletId ? (
+        <View className="mt-5">
+          <FieldLabel>Dompet</FieldLabel>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="-mx-5"
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 17 }}
+          >
+            {pickerWallets.map((w) => (
+              <ChoiceChip
+                key={w.id}
+                label={w.name}
+                active={w.id === walletId}
+                onPress={() => {
+                  setWalletId(w.id);
+                  setTxType(w.type === "gold" ? "buy_gold" : "expense");
+                }}
+                leading={<WalletBadge name={w.name} template={w.template} type={w.type} size={24} />}
+              />
             ))}
-          </View>
-        </>
+          </ScrollView>
+        </View>
       ) : null}
 
-      <Text className="mb-2 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Catatan</Text>
-      <View className="rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
+      {!isGold ? (
+        <View className="mt-5">
+          <FieldLabel>Kategori</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {categories.map((c) => (
+              <ChoiceChip
+                key={c.key}
+                label={c.label}
+                active={category === c.key}
+                onPress={() => setCategory(c.key)}
+                leading={<CategoryIcon category={c.key} size={24} tinted />}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      <View className="mt-5">
+        <FieldLabel>Catatan</FieldLabel>
         <TextInput
           value={note}
           onChangeText={setNote}
           placeholder={isGold ? "mis. Beli emas Pegadaian" : "mis. Makan siang warteg"}
-          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-          className="font-sans text-base text-saldio-ink dark:text-saldio-dark-ink"
+          placeholderTextColor={placeholderColor}
+          className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
         />
+      </View>
+
+      <View className="mt-5">
+        <FieldLabel>Tanggal</FieldLabel>
+        <DatePickerField value={date} onChange={setDate} />
       </View>
 
       {!isGold ? (
-        <>
-          <Text className="mb-2 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">
-            Foto Struk (opsional)
-          </Text>
+        <View className="mt-5">
+          <FieldLabel>Foto struk (opsional)</FieldLabel>
           <ReceiptPicker value={receiptImage} onChange={setReceiptImage} />
-        </>
+        </View>
       ) : null}
-
-      <Text className="mb-2 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Tanggal</Text>
-      <DatePickerField value={date} onChange={setDate} accent={isGold ? "gold" : "blue"} />
-
-      <View className="mt-8">
-        <PrimaryButton
-          label="Simpan Transaksi"
-          onPress={submit}
-          disabled={!canSubmit}
-          variant={isGold ? "gold" : "primary"}
-        />
-      </View>
     </Screen>
   );
 }

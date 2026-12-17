@@ -15,11 +15,15 @@ import { categorySpendForMonth, monthTotalExpense } from "../lib/reports";
 import { currentYearMonth, formatRupiah, toISODate, toYearMonth } from "../lib/format";
 import type { HomeScreenProps } from "../navigation/types";
 import { useTheme } from '../components/ThemeProvider';
+import { CategoryIcon } from "../components/CategoryIcon";
+import { FieldLabel, INPUT_BOX } from "../components/Form";
+import { Band, SectionHeader, TABULAR } from "../components/Section";
 
 export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   const { data, setCategoryBudget, removeCategoryBudget } = useAppData();
   const { isDark } = useTheme();
   const blue = useDarkColor("blue");
+  const muted = useDarkColor("muted");
   const customCats = data.customCategories ?? [];
   const cats = useMemo(() => allCategories(customCats), [customCats]);
   const budgets = data.categoryBudgets ?? [];
@@ -86,53 +90,42 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
     (c) => c.key !== "Emas" && c.key !== "Transfer" && (budgets.some((b) => b.categoryKey === c.key) || (spentMap[c.key] ?? 0) > 0)
   );
 
-  return (
-    <Screen header={<ScreenHeader title="Budget Kategori" />}>
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const plain = (n: number) => formatRupiah(n).replace(/^Rp\s?/, "");
 
-      <View className="mb-4 flex-row items-center justify-between">
-        <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-          {budgets.length} budget aktif
-        </Text>
-        <MonthPicker value={ym} options={months} onChange={setYm} />
-      </View>
-      <Text className="mb-4 -mt-2 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-        Limit budget berlaku sama untuk semua bulan — hanya realisasi (pengeluaran) yang berubah per bulan.
+  return (
+    <Screen surface header={<ScreenHeader title="Budget Kategori" right={<MonthPicker value={ym} options={months} onChange={setYm} />} />}>
+      <Text className="font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
+        {budgets.length} budget aktif · limit berlaku sama tiap bulan, hanya realisasinya yang berubah.
       </Text>
 
       {donutSlices.length > 0 && (
-        <View className="mb-5 rounded-2xl bg-white dark:bg-saldio-dark-card p-4">
-          <View className="mb-3 flex-row items-center justify-between">
-            <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-              Pengeluaran per Kategori
-            </Text>
+        <View className="mt-2">
+          <View className="flex-row items-center justify-between pb-3 pt-4">
+            <Text className="font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">Pengeluaran per kategori</Text>
             {totalChangePct !== null && (
               <Text
-                className={`font-sans text-xs ${
-                  totalChangePct > 0
-                    ? "text-saldio-red dark:text-saldio-dark-red"
-                    : "text-saldio-green dark:text-saldio-dark-green"
+                style={TABULAR}
+                className={`font-sans text-[13px] ${
+                  totalChangePct > 0 ? "text-saldio-red dark:text-saldio-dark-red" : "text-saldio-green dark:text-saldio-dark-green"
                 }`}
               >
-                {totalChangePct >= 0 ? "+" : ""}
-                {String(totalChangePct).replace(".", ",")}% vs bulan lalu
+                {totalChangePct >= 0 ? "+" : "−"}
+                {String(Math.abs(totalChangePct)).replace(".", ",")}% vs bln lalu
               </Text>
             )}
           </View>
           <View className="flex-row items-center gap-4">
-            <DonutChart
-              slices={donutSlices}
-              centerTop={formatRupiah(monthTotal).replace("Rp", "").trim()}
-              centerBottom="total"
-            />
+            <DonutChart slices={donutSlices} centerTop={plain(monthTotal)} centerBottom="total" />
             <View className="flex-1 gap-2">
               {donutSlices.slice(0, 6).map((s, i) => (
                 <View key={i} className="flex-row items-center gap-2">
-                  <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} />
-                  <Text className="flex-1 font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
+                  <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                  <Text className="flex-1 font-sans text-[13px] text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
                     {s.label}
                   </Text>
-                  <Text className="font-mono-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">
-                    {formatRupiah(s.value)}
+                  <Text style={TABULAR} className="font-sans-medium text-[13px] text-saldio-ink dark:text-saldio-dark-ink">
+                    {plain(s.value)}
                   </Text>
                 </View>
               ))}
@@ -141,30 +134,34 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
         </View>
       )}
 
+      <Band className="mt-5" />
+
       {/* Form set budget */}
       {selectedCat && (
-        <View className="mb-5 rounded-2xl bg-white dark:bg-saldio-dark-card p-4">
-          <Text className="mb-3 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            Budget: {cats.find((c) => c.key === selectedCat)?.label ?? selectedCat}
+        <View className="mt-4 rounded-xl border border-saldio-border p-4 dark:border-saldio-dark-border">
+          <Text className="mb-4 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+            Budget {cats.find((c) => c.key === selectedCat)?.label ?? selectedCat}
           </Text>
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Limit per bulan (Rp)</Text>
-          <View className="mb-4 rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-3 py-2.5">
+          <FieldLabel>Limit per bulan</FieldLabel>
+          <View className={`${INPUT_BOX} h-12 flex-row items-center gap-1.5 px-3.5`}>
+            <Text className="font-sans-medium text-[15px] text-saldio-muted dark:text-saldio-dark-muted">Rp</Text>
             <TextInput
-              value={limitInput}
-              onChangeText={setLimitInput}
-              placeholder="mis. 500000"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
+              value={limitInput ? plain(parseInt(limitInput.replace(/\D/g, ""), 10) || 0) : ""}
+              onChangeText={(v) => setLimitInput(v.replace(/\D/g, ""))}
+              placeholder="500.000"
+              placeholderTextColor={placeholderColor}
               keyboardType="numeric"
-              className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
+              style={{ ...TABULAR, minWidth: 0 }}
+              className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink"
               autoFocus
             />
           </View>
-          <View className="flex-row gap-3">
+          <View className="mt-5 flex-row gap-3">
             <Pressable
               onPress={() => { setSelectedCat(null); setLimitInput(""); }}
-              className="flex-1 h-[52px] items-center justify-center rounded-full bg-saldio-border dark:bg-saldio-dark-border active:opacity-80"
+              className="h-12 flex-1 items-center justify-center rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
             >
-              <Text className="font-sans-semibold text-base text-saldio-muted dark:text-saldio-dark-muted">Batal</Text>
+              <Text className="font-sans-semibold text-[15px] text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
             </Pressable>
             <View className="flex-1">
               <PrimaryButton
@@ -177,17 +174,19 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
         </View>
       )}
 
-      {budgetCats.length === 0 && (
-        <View className="items-center rounded-2xl bg-white dark:bg-saldio-dark-card p-8">
-          <Ionicons name="wallet-outline" size={40} color="#D0D5DD" />
-          <Text className="mt-3 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Belum ada budget</Text>
-          <Text className="mt-1 text-center font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+      {budgetCats.length === 0 ? (
+        <View className="items-center px-6 py-12">
+          <Ionicons name="pie-chart-outline" size={34} color={muted} />
+          <Text className="mt-3 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Belum ada budget</Text>
+          <Text className="mt-1 text-center font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
             Tetapkan budget bulanan per kategori untuk mengontrol pengeluaran.
           </Text>
         </View>
+      ) : (
+        <SectionHeader title="Kategori" />
       )}
 
-      <ListGroup>
+      <ListGroup flush inset={70}>
         {budgetCats.map((cat) => {
           const budget = budgets.find((b) => b.categoryKey === cat.key);
           const spent = spentMap[cat.key] ?? 0;
@@ -196,53 +195,54 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
           const over = limit > 0 && spent > limit;
 
           return (
-            <View key={cat.key} className="px-3 py-2.5">
-              <View className="flex-row items-center gap-3">
-                <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: cat.background }}>
-                  <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={18} color={cat.color} />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{cat.label}</Text>
-                  <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                    {formatRupiah(spent)}{limit > 0 ? ` / ${formatRupiah(limit)}` : ""}
+            <Pressable
+              key={cat.key}
+              onPress={() => startSet(cat.key)}
+              accessibilityLabel={`${budget ? "Edit" : "Atur"} budget ${cat.label}`}
+              className="flex-row items-center gap-3.5 px-5 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
+            >
+              <CategoryIcon category={cat.key} size={36} />
+              <View className="flex-1">
+                <View className="flex-row items-baseline justify-between gap-2">
+                  <Text numberOfLines={1} className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                    {cat.label}
                   </Text>
-                </View>
-                {limit > 0 && (
-                  <Text className={`font-sans-bold text-sm ${over ? "text-saldio-red dark:text-saldio-dark-red" : "text-saldio-blue dark:text-saldio-dark-blue"}`}>
-                    {Math.round(pct)}%
-                  </Text>
-                )}
-                <View className="flex-row gap-1.5">
-                  <Pressable
-                    hitSlop={8}
-                    onPress={() => startSet(cat.key)}
-                    className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
-                  >
-                    <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                      {budget ? "Edit" : "Atur"}
-                    </Text>
-                  </Pressable>
-                  {budget && (
-                    <Pressable
-                      hitSlop={8}
-                      onPress={() => removeCategoryBudget(cat.key)}
-                      className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
+                  {limit > 0 ? (
+                    <Text
+                      style={TABULAR}
+                      className={`font-sans-medium text-[13.5px] ${over ? "text-saldio-red dark:text-saldio-dark-red" : "text-saldio-soft dark:text-saldio-dark-soft"}`}
                     >
-                      <Ionicons name="close" size={12} color="#D23B2F" />
-                    </Pressable>
+                      {Math.round((spent / limit) * 100)}%
+                    </Text>
+                  ) : (
+                    <Text className="font-sans-medium text-[13.5px] text-saldio-blue dark:text-saldio-dark-blue">Atur</Text>
                   )}
                 </View>
+                <Text style={TABULAR} className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                  {plain(spent)}
+                  {limit > 0 ? ` dari ${plain(limit)}` : " terpakai"}
+                  {over ? ` · lebih ${plain(spent - limit)}` : ""}
+                </Text>
+                {limit > 0 && (
+                  <View className="mt-2 h-1.5 rounded-full bg-saldio-bg dark:bg-saldio-dark-bg">
+                    <View
+                      className={`h-1.5 rounded-full ${over ? "bg-saldio-red dark:bg-saldio-dark-red" : "bg-saldio-blue dark:bg-saldio-dark-blue"}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </View>
+                )}
               </View>
-
-              {limit > 0 && (
-                <View className="mt-2 h-2 rounded-full bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border">
-                  <View
-                    className={`h-2 rounded-full ${over ? "bg-saldio-red dark:bg-saldio-dark-red" : "bg-saldio-blue dark:bg-saldio-dark-blue"}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </View>
-              )}
-            </View>
+              {budget ? (
+                <Pressable
+                  hitSlop={8}
+                  onPress={() => removeCategoryBudget(cat.key)}
+                  accessibilityLabel={`Hapus budget ${cat.label}`}
+                  className="h-8 w-6 items-center justify-center active:opacity-60"
+                >
+                  <Ionicons name="close" size={17} color={muted} />
+                </Pressable>
+              ) : null}
+            </Pressable>
           );
         })}
       </ListGroup>
