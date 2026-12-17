@@ -4,12 +4,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { ActionMenu } from "../components/ActionMenu";
+import { ListGroup } from "../components/ListGroup";
+import { TxListRow } from "../components/TxListRow";
 import { WalletBadge } from "../components/WalletBadge";
 import { MonthPicker } from "../components/MonthPicker";
-import { CategoryIcon } from "../components/CategoryIcon";
 import { EmptyState } from "../components/EmptyState";
 import { DraggableSheet } from "../components/DraggableSheet";
-import { formatDayLabel, formatRupiah, formatSignedGrams, formatSignedRupiah } from "../lib/format";
+import { formatDayLabel, formatRupiah, formatSignedRupiah } from "../lib/format";
 import { groupByDay, walletBalance } from "../lib/balances";
 import { availableMonths, walletFeed } from "../lib/walletFeed";
 import { walletSupportsPdfImport } from "../lib/templates";
@@ -19,7 +20,6 @@ import { useTheme } from "../components/ThemeProvider";
 import { CARD_SHADOW, HERO_SHADOW } from "../lib/ui";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
-import type { Transaction } from "../lib/types";
 import { GoldWalletView } from "./GoldWalletView";
 
 function ActionButton({
@@ -50,100 +50,6 @@ function ActionButton({
         <Ionicons name={icon as never} size={20} color={primary ? "white" : "#3D51E0"} />
       </View>
       <Text className="mt-1.5 font-sans-medium text-xs text-saldio-soft dark:text-saldio-dark-soft">{label}</Text>
-    </Pressable>
-  );
-}
-
-function WalletTxRow({
-  tx,
-  category,
-  label,
-  amountText,
-  amountColor,
-  onEdit,
-  onDelete,
-  selectMode,
-  selected,
-  onToggleSelect,
-}: {
-  tx: Transaction;
-  category: string | undefined;
-  label: string;
-  amountText: string;
-  amountColor: string;
-  onEdit: () => void;
-  onDelete: () => void;
-  selectMode: boolean;
-  selected: boolean;
-  onToggleSelect: () => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  return (
-    <Pressable
-      onPress={selectMode ? onToggleSelect : undefined}
-      className="flex-row items-center gap-3 py-3"
-    >
-      {selectMode ? (
-        <View
-          className={`h-6 w-6 items-center justify-center rounded-md ${
-            selected
-              ? "bg-saldio-blue dark:bg-saldio-dark-blue"
-              : "border-2 border-saldio-border dark:border-saldio-dark-border bg-white dark:bg-saldio-surface"
-          }`}
-        >
-          {selected ? <Ionicons name="checkmark" size={14} color="white" /> : null}
-        </View>
-      ) : null}
-      <CategoryIcon category={category} size={40} />
-      <View className="flex-1">
-        <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
-          {tx.note || label}
-        </Text>
-        <View className="mt-1 flex-row items-center gap-1.5">
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">{label}</Text>
-          {tx.source !== "manual" ? (
-            <View className="flex-row items-center rounded-md bg-saldio-sky dark:bg-saldio-dark-sky px-1.5 py-0.5">
-              <Text className="font-sans-medium text-[10px] text-saldio-blue dark:text-saldio-dark-blue">PDF</Text>
-            </View>
-          ) : null}
-          {tx.receiptImage ? <Ionicons name="image" size={11} color="#8A94A6" /> : null}
-        </View>
-      </View>
-      <Text className={`font-mono-semibold text-[12px] ${amountColor}`}>{amountText}</Text>
-      {!selectMode ? (
-        <>
-          <Pressable
-            hitSlop={8}
-            onPress={() => setMenuOpen(true)}
-            className="h-8 w-8 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
-          >
-            <Ionicons name="ellipsis-horizontal" size={16} color="#8A94A6" />
-          </Pressable>
-          <ActionMenu
-            visible={menuOpen}
-            onClose={() => setMenuOpen(false)}
-            items={[
-              {
-                label: "Edit",
-                icon: "pencil",
-                onPress: () => {
-                  setMenuOpen(false);
-                  onEdit();
-                },
-              },
-              {
-                label: "Hapus",
-                icon: "trash",
-                destructive: true,
-                onPress: () => {
-                  setMenuOpen(false);
-                  onDelete();
-                },
-              },
-            ]}
-          />
-        </>
-      ) : null}
     </Pressable>
   );
 }
@@ -277,16 +183,6 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
               title={wallet.name}
               right={
                 <View className="flex-row items-center gap-2">
-                  {monthFeed.length > 0 ? (
-                    <Pressable
-                      onPress={() => setSelectMode(true)}
-                      hitSlop={8}
-                      style={CARD_SHADOW}
-                      className="h-9 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card px-3 active:opacity-70"
-                    >
-                      <Text className="font-sans-semibold text-xs text-saldio-blue dark:text-saldio-dark-blue">Pilih</Text>
-                    </Pressable>
-                  ) : null}
                   <Pressable
                     onPress={() => setMenuOpen(true)}
                     hitSlop={8}
@@ -303,6 +199,18 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
               visible={menuOpen}
               onClose={() => setMenuOpen(false)}
               items={[
+                  ...(monthFeed.length > 0
+                    ? [
+                        {
+                          label: "Pilih beberapa transaksi",
+                          icon: "checkbox-outline",
+                          onPress: () => {
+                            setMenuOpen(false);
+                            setSelectMode(true);
+                          },
+                        },
+                      ]
+                    : []),
                 {
                   label: "Edit Dompet",
                   icon: "pencil",
@@ -347,13 +255,13 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                 <View className="flex-row items-center gap-1">
                   <Ionicons name="arrow-down" size={13} color="#7EE2A8" />
                   <Text className="font-sans-medium text-xs text-white/90">
-                    Pemasukan {formatRupiah(inflow)}
+                    Pemasukan <Text className="font-mono-semibold">{formatRupiah(inflow)}</Text>
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1">
                   <Ionicons name="arrow-up" size={13} color="#FFA8A8" />
                   <Text className="font-sans-medium text-xs text-white/90">
-                    Pengeluaran {formatRupiah(outflow)}
+                    Pengeluaran <Text className="font-mono-semibold">{formatRupiah(outflow)}</Text>
                   </Text>
                 </View>
               </View>
@@ -435,40 +343,36 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                   {formatSignedRupiah(g.subtotal)}
                 </Text>
               </View>
-              {g.items.map((t) => {
-                const isGoldTx = t.type === "buy_gold" || t.type === "sell_gold";
-                const isIncome = t.type === "income";
-                const category = isGoldTx ? "Emas" : t.category;
-                const label = categoryLabel(category, data.customCategories);
-                const amountText = isGoldTx
-                  ? formatSignedGrams(t.type === "buy_gold" ? t.grams ?? 0 : -(t.grams ?? 0))
-                  : formatSignedRupiah(isIncome ? t.amount ?? 0 : -(t.amount ?? 0));
-                const amountColor = isGoldTx
-                  ? t.type === "buy_gold" ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
-                  : isIncome ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red";
-                return (
-                  <WalletTxRow
+              <ListGroup inset={51} className="mt-1">
+                {g.items.map((t) => (
+                  <TxListRow
                     key={t.id}
                     tx={t}
-                    category={category}
-                    label={label}
-                    amountText={amountText}
-                    amountColor={amountColor}
                     selectMode={selectMode}
                     selected={selectedIds.has(t.id)}
                     onToggleSelect={() => toggleSelect(t.id)}
                     onEdit={() => navigation.navigate("AddTransaction", { walletId: wallet.id, transactionId: t.id })}
+                    extraMenuItems={[
+                      {
+                        label: "Pilih beberapa",
+                        icon: "checkbox-outline",
+                        onPress: () => {
+                          setSelectMode(true);
+                          toggleSelect(t.id);
+                        },
+                      },
+                    ]}
                     onDelete={() =>
                       confirm({
                         title: "Hapus transaksi?",
-                        message: `"${t.note || label}" akan dihapus permanen.`,
+                        message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
                         confirmLabel: "Hapus",
                         onConfirm: () => deleteTransaction(t.id),
                       })
                     }
                   />
-                );
-              })}
+                ))}
+              </ListGroup>
             </View>
           ))}
         </View>

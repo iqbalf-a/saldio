@@ -3,11 +3,10 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../components/Screen";
 import { MonthPicker } from "../components/MonthPicker";
-import { CategoryIcon } from "../components/CategoryIcon";
-import { ActionMenu } from "../components/ActionMenu";
 import { ListGroup } from "../components/ListGroup";
+import { TxListRow } from "../components/TxListRow";
 import { ExpenseCalendar } from "../components/charts/ExpenseCalendar";
-import { formatDayLabel, formatRupiah, formatSignedGrams, formatSignedRupiah } from "../lib/format";
+import { formatDayLabel, formatRupiah, formatSignedRupiah } from "../lib/format";
 import { badgeForWallet } from "../lib/templates";
 import { availableMonths } from "../lib/walletFeed";
 import { groupByDay } from "../lib/balances";
@@ -22,105 +21,6 @@ import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { categoryLabel } from "../lib/categories";
 
 type Nav = BottomTabScreenProps<MainTabsParamList, "Riwayat">;
-
-function SourceChip({ source }: { source: Transaction["source"] }) {
-  const muted = useDarkColor("muted");
-  const blue = useDarkColor("blue");
-
-  if (source === "manual") {
-    return (
-      <View className="rounded-md bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-1.5 py-0.5">
-        <Text className="font-sans-medium text-[10px] text-saldio-soft dark:text-saldio-dark-soft">Manual</Text>
-      </View>
-    );
-  }
-  return (
-    <View className="flex-row items-center rounded-md bg-saldio-sky dark:bg-saldio-dark-sky px-1.5 py-0.5">
-      <Text className="font-sans-medium text-[10px] text-saldio-blue dark:text-saldio-dark-blue">PDF</Text>
-    </View>
-  );
-}
-
-function HistoryTxRow({
-  tx,
-  walletTag,
-  walletTagColor,
-  onEdit,
-  onDelete,
-}: {
-  tx: Transaction;
-  walletTag?: string;
-  walletTagColor?: string;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const { data } = useAppData();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const muted = useDarkColor("muted");
-  const isGold = tx.type === "buy_gold" || tx.type === "sell_gold";
-  const isIncome = tx.type === "income";
-  const category = isGold ? "Emas" : tx.category;
-  const label = categoryLabel(category, data.customCategories);
-  const amountText = isGold
-    ? formatSignedGrams(tx.type === "buy_gold" ? tx.grams ?? 0 : -(tx.grams ?? 0))
-    : formatSignedRupiah(isIncome ? tx.amount ?? 0 : -(tx.amount ?? 0));
-  const amountColor = isGold
-    ? tx.type === "buy_gold" ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
-    : isIncome ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red";
-
-  return (
-    <Pressable
-      onPress={onEdit}
-      onLongPress={() => setMenuOpen(true)}
-      delayLongPress={350}
-      accessibilityHint="Ketuk untuk edit, tekan lama untuk opsi lain"
-      className="flex-row items-center gap-3 px-3 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
-    >
-      <CategoryIcon category={category} size={36} />
-      <View className="flex-1">
-        <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
-          {tx.note || label}
-        </Text>
-        <View className="mt-1 flex-row items-center gap-1.5">
-          {walletTag ? (
-            <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: (walletTagColor ?? "#64748B") + "22" }}>
-              <Text className="font-sans-bold text-[10px]" style={{ color: walletTagColor ?? "#64748B" }}>
-                {walletTag}
-              </Text>
-            </View>
-          ) : null}
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">{label}</Text>
-          <SourceChip source={tx.source} />
-          {tx.receiptImage ? <Ionicons name="image" size={11} color={muted} /> : null}
-        </View>
-      </View>
-      <Text className={`font-mono-semibold text-[12px] ${amountColor}`}>{amountText}</Text>
-      <ActionMenu
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        items={[
-          {
-            label: "Edit",
-            icon: "pencil",
-            onPress: () => {
-              setMenuOpen(false);
-              onEdit();
-            },
-          },
-          {
-            label: "Hapus",
-            icon: "trash",
-            destructive: true,
-            onPress: () => {
-              setMenuOpen(false);
-              onDelete();
-            },
-          },
-        ]}
-      />
-    </Pressable>
-  );
-}
 
 export function HistoryScreen({ navigation }: Nav) {
   const { isDark } = useTheme();
@@ -199,7 +99,7 @@ export function HistoryScreen({ navigation }: Nav) {
     const badge = wallet ? badgeForWallet(wallet.name, wallet.template, isDark) : null;
     const isGoldWallet = wallet?.type === "gold";
     return (
-      <HistoryTxRow
+      <TxListRow
         key={t.id}
         tx={t}
         walletTag={walletFilter === "all" ? (isGoldWallet ? "Em" : badge?.initials) : undefined}
