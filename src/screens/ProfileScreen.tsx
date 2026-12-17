@@ -63,64 +63,68 @@ export function ProfileScreen() {
   return (
     <Screen header={<Text className="mb-3 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Profil</Text>}>
 
-      <View className="flex-row items-center gap-4 rounded-2xl bg-white dark:bg-saldio-surface p-3.5">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-saldio-blue">
-          <Text className="font-sans-bold text-base text-white">
-            {(profile?.name ?? "P").slice(0, 1).toUpperCase()}
-          </Text>
+      {/* Profil + status akun/sinkron dalam satu kartu */}
+      <ListGroup inset={14}>
+        <View className="flex-row items-center gap-3 px-3.5 py-3">
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-saldio-blue">
+            <Text className="font-sans-bold text-base text-white">
+              {(profile?.name ?? "P").slice(0, 1).toUpperCase()}
+            </Text>
+          </View>
+          <View className="flex-1">
+            <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">{profile?.name}</Text>
+            <Text className="mt-0.5 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
+              {isGuest
+                ? "Mode Tamu · data contoh"
+                : profile?.email === "offline"
+                  ? "Tanpa akun Google"
+                  : profile?.email}
+            </Text>
+          </View>
         </View>
-        <View className="flex-1">
-          <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">{profile?.name}</Text>
-          <Text className="mt-0.5 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-            {isGuest
-              ? "Mode Tamu · data contoh"
-              : profile?.email === "offline"
-                ? "Tanpa akun Google"
-                : profile?.email}
-          </Text>
-        </View>
-      </View>
 
-      {isGuest ? (
-        <View className="mt-4 flex-row items-start gap-3 rounded-2xl bg-saldio-sky dark:bg-saldio-dark-sky p-4">
-          <Ionicons name="eye" size={18} color="#3D51E0" />
-          <Text className="flex-1 font-sans text-xs leading-4 text-saldio-blue dark:text-saldio-dark-blue">
-            Kamu sedang menjelajah dengan data contoh. Keluar lalu masuk dengan Google untuk mulai
-            mencatat keuanganmu sendiri — data contoh akan dibersihkan otomatis.
-          </Text>
+        <View className="flex-row items-center gap-3 px-3.5 py-2.5">
+          <Ionicons
+            name={online ? "cloud-done" : "cloud-offline"}
+            size={18}
+            color={online ? "#16A34A" : "#8A94A6"}
+          />
+          <View className="flex-1">
+            <Text className="font-sans-semibold text-xs text-saldio-ink dark:text-saldio-dark-ink">
+              {online ? "Tersambung ke Google Drive" : "Mode offline"}
+            </Text>
+            <Text className="font-sans text-xs leading-4 text-saldio-muted dark:text-saldio-dark-muted">
+              {online
+                ? `Terakhir disinkron: ${formatSyncTime(lastSyncTimestamp)}`
+                : "Data hanya di perangkat ini. Masuk dengan Google untuk cadangan ke Drive."}
+            </Text>
+          </View>
+          {online && (
+            <Pressable
+              onPress={handleSync}
+              disabled={syncing}
+              hitSlop={6}
+              accessibilityLabel="Sinkron sekarang"
+              className="rounded-xl bg-saldio-sky dark:bg-saldio-dark-sky px-2.5 py-1.5 active:opacity-70"
+            >
+              {syncing ? (
+                <ActivityIndicator size="small" color="#3D51E0" />
+              ) : (
+                <Ionicons name="sync" size={16} color="#3D51E0" />
+              )}
+            </Pressable>
+          )}
         </View>
-      ) : null}
 
-      <View className="mt-4 flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4">
-        <Ionicons
-          name={online ? "cloud-done" : "cloud-offline"}
-          size={20}
-          color={online ? "#16A34A" : "#8A94A6"}
-        />
-        <View className="flex-1">
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            {online ? "Tersambung ke Google Drive" : "Mode offline"}
-          </Text>
-          <Text className="mt-0.5 font-sans text-xs leading-4 text-saldio-muted dark:text-saldio-dark-muted">
-            {online
-              ? `Terakhir disinkron: ${formatSyncTime(lastSyncTimestamp)}`
-              : "Data hanya tersimpan di perangkat ini. Masuk dengan Google untuk mencadangkan ke Drive."}
-          </Text>
-        </View>
-        {online && (
-          <Pressable
-            onPress={handleSync}
-            disabled={syncing}
-            className="rounded-xl bg-saldio-sky dark:bg-saldio-dark-sky px-3 py-2 active:opacity-70"
-          >
-            {syncing ? (
-              <ActivityIndicator size="small" color="#3D51E0" />
-            ) : (
-              <Ionicons name="sync" size={18} color="#3D51E0" />
-            )}
-          </Pressable>
-        )}
-      </View>
+        {isGuest ? (
+          <View className="flex-row items-center gap-3 px-3.5 py-2.5">
+            <Ionicons name="eye" size={18} color="#3D51E0" />
+            <Text className="flex-1 font-sans text-xs leading-4 text-saldio-blue dark:text-saldio-dark-blue">
+              Data contoh — dibersihkan otomatis saat kamu keluar lalu masuk dengan Google.
+            </Text>
+          </View>
+        ) : null}
+      </ListGroup>
 
       {authError && (
         <View className="mt-3 gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-3">
