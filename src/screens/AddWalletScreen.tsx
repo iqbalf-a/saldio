@@ -69,88 +69,86 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
   return (
     <Screen header={<ScreenHeader title="Tambah Dompet" />}>
 
-      <Text className="mb-3 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Pilih template</Text>
-      <View className="flex-row flex-wrap justify-between">
-        {GRID_ORDER.map((key) => {
-          const t = WALLET_TEMPLATES.find((x) => x.key === key)!;
-          const badge = TEMPLATE_BADGES[key];
+      <Text className="mb-2.5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Pilih template</Text>
+      {/* Grid ringkas 4 kolom supaya form di bawahnya langsung terlihat. */}
+      <View className="flex-row flex-wrap gap-y-2.5" style={{ columnGap: "2%" }}>
+        {[...GRID_ORDER, "gold" as const].map((key) => {
+          const gold = key === "gold";
+          const badge = gold ? null : TEMPLATE_BADGES[key];
+          const label = gold ? "Emas" : key === "custom" ? "Kustom" : WALLET_TEMPLATES.find((x) => x.key === key)!.label;
           const active = selected === key;
           return (
             <Pressable
               key={key}
               onPress={() => setSelected(key)}
-              className={`mb-3 w-[48.5%] rounded-2xl bg-white dark:bg-saldio-surface p-4 active:opacity-80 ${
-                active ? "border-2 border-saldio-blue" : "border-2 border-transparent"
-              }`}
+              accessibilityLabel={label}
+              accessibilityState={{ selected: active }}
+              className={`w-[23.5%] items-center rounded-2xl border-2 px-1 py-2.5 active:opacity-80 ${
+                gold ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg" : "bg-white dark:bg-saldio-surface"
+              } ${active ? (gold ? "border-saldio-gold" : "border-saldio-blue") : "border-transparent"}`}
             >
-              <View className="flex-row items-start justify-between">
-                <View
-                  className="h-11 w-11 items-center justify-center rounded-2xl"
-                  style={{ backgroundColor: badge.background }}
-                >
-                  {key === "custom" ? (
-                    <Ionicons name="pencil" size={18} color={badge.color} />
-                  ) : (
-                    <Text className="font-sans-bold text-base" style={{ color: badge.color }}>
-                      {badge.initials}
-                    </Text>
-                  )}
-                </View>
-                {active ? (
-                  <View className="h-6 w-6 items-center justify-center rounded-full bg-saldio-blue">
-                    <Ionicons name="checkmark" size={14} color="white" />
-                  </View>
-                ) : null}
-              </View>
-              <Text className="mt-3 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">
-                {key === "custom" ? "Kustom" : t.label}
-              </Text>
-              <View className="mt-2 self-start">
-                {key === "custom" ? (
-                  <View className="rounded-md bg-saldio-bg dark:bg-saldio-dark-bg px-2 py-1">
-                    <Text className="font-sans-medium text-[10px] text-saldio-soft dark:text-saldio-dark-soft">Nama & ikon bebas</Text>
-                  </View>
-                ) : t.supportsPdfImport ? (
-                  <View className="flex-row items-center gap-1 rounded-md bg-saldio-green-bg dark:bg-saldio-dark-green-bg px-2 py-1">
-                    <Ionicons name="document-text" size={10} color="#16A34A" />
-                    <Text className="font-sans-medium text-[10px] text-saldio-green dark:text-saldio-dark-green">Impor PDF</Text>
-                  </View>
+              <View
+                className="h-10 w-10 items-center justify-center rounded-xl"
+                style={{ backgroundColor: gold ? "rgba(255,255,255,0.7)" : badge!.background }}
+              >
+                {gold ? (
+                  <Ionicons name="server" size={17} color="#B08415" />
+                ) : key === "custom" ? (
+                  <Ionicons name="pencil" size={17} color={badge!.color} />
                 ) : (
-                  <View className="rounded-md bg-saldio-bg dark:bg-saldio-dark-bg px-2 py-1">
-                    <Text className="font-sans-medium text-[10px] text-saldio-soft dark:text-saldio-dark-soft">Manual saja</Text>
-                  </View>
+                  <Text className="font-sans-bold text-sm" style={{ color: badge!.color }}>
+                    {badge!.initials}
+                  </Text>
                 )}
               </View>
+              <Text
+                numberOfLines={1}
+                className={`mt-1.5 font-sans-semibold text-xs ${
+                  gold ? "text-saldio-gold-ink dark:text-saldio-dark-gold-ink" : "text-saldio-ink dark:text-saldio-dark-ink"
+                }`}
+              >
+                {label}
+              </Text>
             </Pressable>
           );
         })}
       </View>
 
-      {/* Opsi dompet emas */}
-      <Pressable
-        onPress={() => setSelected("gold")}
-        className={`flex-row items-center gap-3 rounded-2xl bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg p-4 active:opacity-80 ${
-          isGold ? "border-2 border-saldio-gold" : "border-2 border-transparent"
-        }`}
-      >
-        <View className="h-11 w-11 items-center justify-center rounded-2xl bg-white/70 dark:bg-saldio-surface/70">
-          <Ionicons name="server" size={18} color="#B08415" />
-        </View>
-        <View className="flex-1">
-          <Text className="font-sans-semibold text-base text-saldio-gold-ink dark:text-saldio-dark-gold-ink">Emas</Text>
-          <Text className="mt-0.5 font-sans text-xs text-saldio-gold-ink/80">
-            Dicatat dalam gram, nilai mengikuti harga per gram
-          </Text>
-        </View>
+      {/* Keterangan template terpilih */}
+      <View className="mt-2.5 flex-row items-center gap-1.5 px-1">
         {isGold ? (
-          <View className="h-6 w-6 items-center justify-center rounded-full bg-saldio-gold">
-            <Ionicons name="checkmark" size={14} color="white" />
-          </View>
-        ) : null}
-      </Pressable>
+          <>
+            <Ionicons name="information-circle" size={14} color="#B08415" />
+            <Text className="flex-1 font-sans text-xs text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
+              Dicatat dalam gram, nilai mengikuti harga per gram.
+            </Text>
+          </>
+        ) : selected === "custom" ? (
+          <>
+            <Ionicons name="information-circle" size={14} color="#8A94A6" />
+            <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+              Nama bebas, transaksi dicatat manual.
+            </Text>
+          </>
+        ) : template!.supportsPdfImport ? (
+          <>
+            <Ionicons name="document-text" size={13} color="#16A34A" />
+            <Text className="flex-1 font-sans text-xs text-saldio-green dark:text-saldio-dark-green">
+              Mendukung impor mutasi PDF dari aplikasi {template!.label}.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Ionicons name="information-circle" size={14} color="#8A94A6" />
+            <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+              Transaksi dicatat manual.
+            </Text>
+          </>
+        )}
+      </View>
 
       {/* Detail dompet */}
-      <Text className="mb-3 mt-6 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Detail dompet</Text>
+      <Text className="mb-2.5 mt-5 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Detail dompet</Text>
       <View className="rounded-2xl border-2 border-saldio-blue bg-white dark:bg-saldio-surface px-4 py-3">
         <Text className="font-sans text-xs text-saldio-blue">Nama dompet</Text>
         <TextInput
