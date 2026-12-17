@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { WalletBadge } from "../components/WalletBadge";
-import { CATEGORIES, allCategories, categoryByKey } from "../lib/categories";
+import { allCategories, categoryByKey } from "../lib/categories";
 import { formatRupiah, formatShortDate, formatSignedRupiah } from "../lib/format";
 import { walletBalance } from "../lib/balances";
 import { extractPdfLines, PdfPasswordError } from "../lib/pdf/extract";
@@ -18,6 +18,11 @@ import { useConfirm } from "../components/ConfirmModal";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
 import { useTheme } from '../components/ThemeProvider';
+import { ListGroup } from "../components/ListGroup";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { FieldLabel, INPUT_BOX, Note } from "../components/Form";
+import { TABULAR } from "../components/Section";
+import { useDarkColor } from "../lib/darkColors";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -40,11 +45,13 @@ const SOURCE_BY_TEMPLATE: Record<string, TransactionSource> = {
 
 function StepBar({ step }: { step: Step }) {
   return (
-    <View className="mb-5 flex-row gap-2">
+    <View className="mb-5 flex-row gap-1.5">
       {[1, 2, 3, 4].map((s) => (
         <View
           key={s}
-          className={`h-1 flex-1 rounded-full ${s <= step ? "bg-saldio-blue" : "bg-saldio-border dark:bg-saldio-dark-border"}`}
+          className={`h-[3px] flex-1 rounded-full ${
+            s <= step ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "bg-saldio-border dark:bg-saldio-dark-border"
+          }`}
         />
       ))}
     </View>
@@ -52,18 +59,20 @@ function StepBar({ step }: { step: Step }) {
 }
 
 function StageRow({ label, state }: { label: string; state: "done" | "active" | "pending" }) {
+  const green = useDarkColor("green");
+  const blue = useDarkColor("blue");
   return (
-    <View className="flex-row items-center gap-2.5 py-1.5">
+    <View className="flex-row items-center gap-3 py-2">
       {state === "done" ? (
-        <Ionicons name="checkmark-circle" size={18} color="#0E8A4E" />
+        <Ionicons name="checkmark-circle" size={18} color={green} />
       ) : state === "active" ? (
-        <ActivityIndicator size={16} color="#2F45C8" />
+        <ActivityIndicator size={16} color={blue} />
       ) : (
         <View className="h-[18px] w-[18px] rounded-full border-2 border-saldio-border dark:border-saldio-dark-border" />
       )}
       <Text
-        className={`font-sans-medium text-sm ${
-          state === "done" ? "text-saldio-green dark:text-saldio-dark-green" : state === "active" ? "text-saldio-blue" : "text-saldio-muted dark:text-saldio-dark-muted"
+        className={`font-sans text-[14.5px] ${
+          state === "pending" ? "text-saldio-muted dark:text-saldio-dark-muted" : "text-saldio-ink dark:text-saldio-dark-ink"
         }`}
       >
         {label}
@@ -76,6 +85,10 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
   const { data, addTransactions, deleteTransactionsByBatch } = useAppData();
   const confirm = useConfirm();
   const { isDark } = useTheme();
+  const soft = useDarkColor("soft");
+  const muted = useDarkColor("muted");
+  const blue = useDarkColor("blue");
+  const green = useDarkColor("green");
   const wallet = data.wallets.find((w) => w.id === route.params.walletId);
 
   const [step, setStep] = useState<Step>(1);
@@ -209,8 +222,13 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
     return "pending";
   };
 
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const toggleRow = (key: string) =>
+    setRows((prev) => prev.map((x) => (x.key === key ? { ...x, selected: !x.selected } : x)));
+
   return (
     <Screen
+      surface
       header={
         step === 1 ? (
           <ScreenHeader title="Impor Mutasi PDF" />
@@ -218,80 +236,74 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
           <ScreenHeader title="Tinjau Transaksi" onBack={reset} />
         ) : undefined
       }
+      footer={
+        step === 1 ? (
+          <PrimaryButton label="Lanjut" onPress={startParse} disabled={!file} />
+        ) : step === 3 ? (
+          <PrimaryButton label={`Impor ${selectedCount} Transaksi`} onPress={doImport} disabled={selectedCount === 0} />
+        ) : undefined
+      }
     >
       {/* Langkah 1 — pilih file */}
       {step === 1 && (
         <>
           <StepBar step={1} />
-          <View className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4">
+          <View className="flex-row items-center gap-3">
             <WalletBadge name={wallet.name} template={wallet.template} type={wallet.type} size={40} />
             <View className="flex-1">
-              <Text className="font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">{wallet.name}</Text>
-              <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                Parser mutasi {parserLabel} akan digunakan
+              <Text className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">{wallet.name}</Text>
+              <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                Format mutasi {parserLabel}
               </Text>
             </View>
-            <Ionicons name="checkmark-circle" size={22} color="#0E8A4E" />
           </View>
 
           <Pressable
             onPress={pickFile}
-            className="mt-4 items-center rounded-3xl border-2 border-dashed border-saldio-blue/40 bg-white dark:bg-saldio-surface px-6 py-10 active:opacity-80"
+            accessibilityLabel={file ? "Ganti file PDF" : "Pilih file PDF mutasi"}
+            className="mt-5 items-center rounded-xl border border-dashed border-saldio-border px-6 py-9 active:opacity-80 dark:border-saldio-dark-border"
           >
-            <View className="h-16 w-16 items-center justify-center rounded-2xl bg-saldio-sky dark:bg-saldio-dark-sky">
-              <Ionicons name={file ? "document-text" : "cloud-upload"} size={28} color="#2F45C8" />
-            </View>
-            <Text className="mt-4 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">
+            <Ionicons name={file ? "document-text-outline" : "cloud-upload-outline"} size={30} color={file ? blue : soft} />
+            <Text
+              numberOfLines={1}
+              className="mt-3 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink"
+            >
               {file ? file.name : "Pilih file PDF mutasi"}
             </Text>
-            <Text className="mt-1.5 text-center font-sans text-xs leading-4 text-saldio-muted dark:text-saldio-dark-muted">
+            <Text className="mt-1 text-center font-sans text-[13px] leading-[18px] text-saldio-muted dark:text-saldio-dark-muted">
               {file
                 ? "Ketuk untuk mengganti file"
                 : `e-Statement resmi dari aplikasi ${parserLabel}, maksimal 12 bulan terakhir`}
             </Text>
             {!file ? (
-              <View className="mt-4 rounded-full bg-saldio-sky dark:bg-saldio-dark-sky px-5 py-2.5">
-                <Text className="font-sans-semibold text-sm text-saldio-blue">Telusuri File</Text>
-              </View>
+              <Text className="mt-3 font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">Telusuri file</Text>
             ) : null}
           </Pressable>
 
-          <View className="mt-4 flex-row items-start gap-2 rounded-2xl bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg p-4">
-            <Ionicons name="shield-checkmark" size={16} color="#B08415" />
-            <Text className="flex-1 font-sans text-xs leading-4 text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
-              File diproses di perangkat kamu, lalu disimpan ke Google Drive milikmu. Saldio tidak
-              punya server sendiri.
-            </Text>
-          </View>
-
-          {error ? (
-            <View className="mt-4 flex-row items-start gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-4">
-              <Ionicons name="alert-circle" size={16} color="#D23B2F" />
-              <Text className="flex-1 font-sans text-xs leading-4 text-saldio-red dark:text-saldio-dark-red">{error}</Text>
-            </View>
-          ) : null}
-
           {needPassword ? (
-            <View className="mt-4 rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
-              <View className="flex-row items-center gap-1.5">
-                <Ionicons name="lock-closed" size={12} color="#2F45C8" />
-                <Text className="font-sans text-xs text-saldio-blue">Password PDF</Text>
-              </View>
+            <View className="mt-5">
+              <FieldLabel>Password PDF</FieldLabel>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Masukkan password dari bank"
-                placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
+                placeholderTextColor={placeholderColor}
                 secureTextEntry
                 autoCapitalize="none"
-                className="mt-1 font-mono-medium text-base text-saldio-ink dark:text-saldio-dark-ink"
+                className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
               />
             </View>
           ) : null}
 
-          <View className="mt-6">
-            <PrimaryButton label="Lanjut" onPress={startParse} disabled={!file} />
-          </View>
+          {error ? (
+            <Note icon="alert-circle-outline" tone="danger" className="mt-4">
+              {error}
+            </Note>
+          ) : null}
+
+          <Note icon="shield-checkmark-outline" className="mt-5">
+            File diproses di perangkat kamu, lalu disimpan ke Google Drive milikmu. Saldio tidak punya server sendiri.
+          </Note>
         </>
       )}
 
@@ -299,24 +311,20 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
       {step === 2 && (
         <>
           <StepBar step={2} />
-          <View className="items-center py-16">
-            <View className="h-24 w-24 items-center justify-center rounded-full bg-saldio-sky dark:bg-saldio-dark-sky">
-              <ActivityIndicator size="large" color="#2F45C8" />
-            </View>
-            <Text className="mt-6 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Membaca mutasi…</Text>
-            <Text className="mt-2 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">{file?.name}</Text>
-            <Text className="mt-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-              Parser {parserLabel}
+          <View className="pt-10">
+            <Text className="font-sans-semibold text-[20px] text-saldio-ink dark:text-saldio-dark-ink">Membaca mutasi…</Text>
+            <Text numberOfLines={1} className="mt-1 font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+              {file?.name}
               {pageCount > 0 ? ` · ${pageCount} halaman` : ""}
             </Text>
-            <View className="mt-8 self-stretch rounded-3xl bg-white dark:bg-saldio-surface p-5">
+            <View className="mt-6 border-t border-saldio-border pt-3 dark:border-saldio-dark-border">
               <StageRow label="Membuka dokumen" state={stageState("open")} />
               <StageRow label={`Mengenali format ${parserLabel}`} state={stageState("format")} />
               <StageRow label="Mengekstrak transaksi…" state={stageState("extract")} />
               <StageRow label="Menebak kategori" state={stageState("categorize")} />
             </View>
-            <Pressable onPress={reset} className="mt-8 active:opacity-70">
-              <Text className="font-sans-medium text-sm text-saldio-muted dark:text-saldio-dark-muted">Batalkan</Text>
+            <Pressable onPress={reset} className="mt-8 self-start active:opacity-70">
+              <Text className="font-sans-medium text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Batalkan</Text>
             </Pressable>
           </View>
         </>
@@ -325,101 +333,83 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
       {/* Langkah 3 — tinjau */}
       {step === 3 && (
         <>
-          <Text className="mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-            {selectedCount} dipilih dari {rows.length} hasil ekstraksi
+          <StepBar step={3} />
+          <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+            {selectedCount} dipilih dari {rows.length} hasil ekstraksi · ketuk untuk memilih
           </Text>
           {duplicateCount > 0 ? (
-            <View className="-mt-2 mb-4 flex-row items-start gap-2 rounded-2xl bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg p-3">
-              <Ionicons name="information-circle" size={16} color="#B08415" />
-              <Text className="flex-1 font-sans text-xs leading-4 text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
-                {duplicateCount} transaksi sudah ada di dompet ini (tanggal, nominal, dan arah sama persis) sehingga
-                tidak dipilih. Ketuk barisnya bila tetap ingin mengimpor.
-              </Text>
-            </View>
+            <Note className="mt-2">
+              {duplicateCount} transaksi sudah ada di dompet ini (tanggal, nominal, dan arah sama persis) sehingga tidak
+              dipilih. Ketuk barisnya bila tetap ingin mengimpor.
+            </Note>
           ) : null}
-          <StepBar step={3} />
-          <View className="gap-3">
+          <ListGroup flush inset={54} className="mt-3">
             {rows.map((r) => {
-              const cat = categoryByKey(r.category);
+              const cat = categoryByKey(r.category, data.customCategories);
               return (
                 <Pressable
                   key={r.key}
-                  onPress={() =>
-                    setRows((prev) =>
-                      prev.map((x) => (x.key === r.key ? { ...x, selected: !x.selected } : x))
-                    )
-                  }
-                  className={`rounded-2xl p-4 active:opacity-80 ${
-                    r.match && !r.selected
-                      ? "border border-saldio-gold/50 bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg"
-                      : "bg-white dark:bg-saldio-surface"
-                  }`}
+                  onPress={() => toggleRow(r.key)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: r.selected }}
+                  className="flex-row items-start gap-3 px-5 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
                 >
-                  <View className="flex-row items-center gap-3">
-                    <View
-                      className={`h-6 w-6 items-center justify-center rounded-md ${
-                        r.selected ? "bg-saldio-blue" : "border-2 border-saldio-border dark:border-saldio-dark-border bg-white dark:bg-saldio-surface"
-                      }`}
-                    >
-                      {r.selected ? <Ionicons name="checkmark" size={14} color="white" /> : null}
-                    </View>
-                    <Text
-                      className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink"
-                      numberOfLines={1}
-                    >
-                      {r.description}
-                    </Text>
-                    <Text
-                      className={`font-mono-semibold text-sm ${
-                        r.direction === "in" ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
-                      }`}
-                    >
-                      {formatSignedRupiah(r.direction === "in" ? r.amount : -r.amount)}
-                    </Text>
+                  <View
+                    className={`mt-0.5 h-[20px] w-[20px] items-center justify-center rounded-[5px] ${
+                      r.selected
+                        ? "bg-saldio-blue dark:bg-saldio-dark-blue"
+                        : "border-[1.5px] border-saldio-muted/50 dark:border-saldio-dark-muted/50"
+                    }`}
+                  >
+                    {r.selected ? <Ionicons name="checkmark" size={14} color={isDark ? "#0B0C0D" : "#FFFFFF"} /> : null}
                   </View>
-                  <View className="mt-2 flex-row items-center gap-2 pl-9">
-                    <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                      {formatShortDate(r.date)}
-                    </Text>
-                    {r.match ? (
-                      <View className="flex-1 flex-row items-center gap-1 rounded-md bg-saldio-gold/20 px-2 py-0.5">
-                        <Ionicons name="copy-outline" size={10} color="#8A6A10" />
-                        <Text
-                          className="flex-1 font-sans-medium text-[10px] text-saldio-gold-ink dark:text-saldio-dark-gold-ink"
-                          numberOfLines={1}
-                        >
-                          {r.match.kind === "imported"
-                            ? "Sudah diimpor sebelumnya"
-                            : `Sama dengan catatan manual "${
-                                r.match.existing.note || categoryByKey(r.match.existing.category ?? "Lainnya").label
-                              }"`}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        onPress={() => setEditingKey(r.key)}
-                        className="flex-row items-center gap-1 rounded-md px-2 py-0.5"
-                        style={{ backgroundColor: cat.background }}
+                  <View className="flex-1" style={!r.selected ? { opacity: 0.6 } : undefined}>
+                    <View className="flex-row items-baseline gap-2">
+                      <Text numberOfLines={1} className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                        {r.description}
+                      </Text>
+                      <Text
+                        style={TABULAR}
+                        className={`font-sans-medium text-[15px] ${
+                          r.direction === "in" ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-ink dark:text-saldio-dark-ink"
+                        }`}
                       >
-                        <Text className="font-sans-medium text-[10px]" style={{ color: cat.color }}>
-                          {cat.label}
-                        </Text>
-                        <Ionicons name="pencil" size={9} color={cat.color} />
-                      </Pressable>
-                    )}
+                        {r.direction === "in" ? "+" : "−"}
+                        {formatRupiah(r.amount).replace(/^Rp\s?/, "")}
+                      </Text>
+                    </View>
+                    <View className="mt-1 flex-row items-center gap-1.5">
+                      <Text className="font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                        {formatShortDate(r.date)} ·
+                      </Text>
+                      {r.match ? (
+                        <View className="flex-1 flex-row items-center gap-1">
+                          <Ionicons name="copy-outline" size={12} color={muted} />
+                          <Text numberOfLines={1} className="flex-1 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                            {r.match.kind === "imported"
+                              ? "Sudah diimpor sebelumnya"
+                              : `Sama dengan catatan "${
+                                  r.match.existing.note || categoryByKey(r.match.existing.category ?? "Lainnya").label
+                                }"`}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Pressable
+                          onPress={() => setEditingKey(r.key)}
+                          hitSlop={8}
+                          accessibilityLabel={`Ganti kategori ${cat.label}`}
+                          className="flex-row items-center gap-0.5 active:opacity-60"
+                        >
+                          <Text className="font-sans-medium text-[13px] text-saldio-blue dark:text-saldio-dark-blue">{cat.label}</Text>
+                          <Ionicons name="chevron-down" size={12} color={blue} />
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
                 </Pressable>
               );
             })}
-          </View>
-
-          <View className="mt-6">
-            <PrimaryButton
-              label={`Impor ${selectedCount} Transaksi`}
-              onPress={doImport}
-              disabled={selectedCount === 0}
-            />
-          </View>
+          </ListGroup>
         </>
       )}
 
@@ -427,107 +417,96 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
       {step === 4 && (
         <>
           <StepBar step={4} />
-          <View className="items-center pt-12">
-            <View className="h-24 w-24 items-center justify-center rounded-full bg-saldio-green-bg dark:bg-saldio-dark-green-bg">
-              <Ionicons name="checkmark" size={44} color="#0E8A4E" />
-            </View>
-            <Text className="mt-6 font-sans-bold text-2xl text-saldio-ink dark:text-saldio-dark-ink">
+          <View className="pt-8">
+            <Ionicons name="checkmark-circle" size={40} color={green} />
+            <Text className="mt-4 font-sans-semibold text-[22px] text-saldio-ink dark:text-saldio-dark-ink">
               {imported.count} transaksi diimpor
             </Text>
-            <Text className="mt-2 text-center font-sans text-sm leading-5 text-saldio-muted dark:text-saldio-dark-muted">
-              Berhasil ditambahkan ke <Text className="font-sans-bold">{wallet.name}</Text>.
-              {imported.skipped > 0 ? `\n${imported.skipped} transaksi dilewati.` : ""}
+            <Text className="mt-1 font-sans text-[14px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
+              Ditambahkan ke {wallet.name}.
+              {imported.skipped > 0 ? ` ${imported.skipped} transaksi dilewati.` : ""}
             </Text>
 
-            <View className="mt-8 self-stretch rounded-3xl bg-white dark:bg-saldio-surface p-5">
-              <View className="flex-row justify-between py-1.5">
-                <Text className="font-sans text-sm text-saldio-soft dark:text-saldio-dark-soft">Pemasukan</Text>
-                <Text className="font-mono-semibold text-sm text-saldio-green dark:text-saldio-dark-green">
+            <View className="mt-6 border-t border-saldio-border dark:border-saldio-dark-border">
+              <View className="flex-row justify-between py-3">
+                <Text className="font-sans text-[14.5px] text-saldio-soft dark:text-saldio-dark-soft">Pemasukan</Text>
+                <Text style={TABULAR} className="font-sans-medium text-[14.5px] text-saldio-green dark:text-saldio-dark-green">
                   {formatSignedRupiah(imported.inflow)}
                 </Text>
               </View>
-              <View className="flex-row justify-between py-1.5">
-                <Text className="font-sans text-sm text-saldio-soft dark:text-saldio-dark-soft">Pengeluaran</Text>
-                <Text className="font-mono-semibold text-sm text-saldio-red dark:text-saldio-dark-red">
-                  {formatSignedRupiah(-imported.outflow)}
+              <View className="flex-row justify-between border-t border-saldio-border py-3 dark:border-saldio-dark-border">
+                <Text className="font-sans text-[14.5px] text-saldio-soft dark:text-saldio-dark-soft">Pengeluaran</Text>
+                <Text style={TABULAR} className="font-sans-medium text-[14.5px] text-saldio-ink dark:text-saldio-dark-ink">
+                  {formatSignedRupiah(-imported.outflow).replace("-", "−")}
                 </Text>
               </View>
-              <View className="my-2 h-px bg-saldio-border dark:bg-saldio-dark-border" />
-              <View className="flex-row justify-between py-1.5">
-                <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-                  Saldo {wallet.name} kini
-                </Text>
-                <Text className="font-mono-bold text-sm text-saldio-ink dark:text-saldio-dark-ink">
+              <View className="flex-row justify-between border-t border-saldio-border py-3 dark:border-saldio-dark-border">
+                <Text className="font-sans-semibold text-[14.5px] text-saldio-ink dark:text-saldio-dark-ink">Saldo kini</Text>
+                <Text style={TABULAR} className="font-sans-semibold text-[14.5px] text-saldio-ink dark:text-saldio-dark-ink">
                   {formatRupiah(walletBalance(data, wallet))}
                 </Text>
               </View>
             </View>
 
-            <View className="mt-8 self-stretch">
+            <View className="mt-8">
               <PrimaryButton label="Lihat Dompet" onPress={() => navigation.goBack()} />
             </View>
-            <Pressable onPress={reset} className="mt-4 active:opacity-70">
-              <Text className="font-sans-semibold text-sm text-saldio-blue">Impor PDF Lain</Text>
-            </Pressable>
-            {lastBatchId ? (
-              <Pressable
-                onPress={() =>
-                  confirm({
-                    title: "Batalkan impor ini?",
-                    message: `${imported.count} transaksi yang baru diimpor akan dihapus permanen.`,
-                    confirmLabel: "Batalkan",
-                    onConfirm: () => {
-                      deleteTransactionsByBatch(lastBatchId);
-                      setLastBatchId(null);
-                      reset();
-                    },
-                  })
-                }
-                className="mt-4 active:opacity-70"
-              >
-                <Text className="font-sans-semibold text-sm text-saldio-red dark:text-saldio-dark-red">Batalkan Impor Ini</Text>
+            <View className="mt-5 flex-row justify-center gap-8">
+              <Pressable onPress={reset} className="active:opacity-70">
+                <Text className="font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">Impor PDF lain</Text>
               </Pressable>
-            ) : null}
+              {lastBatchId ? (
+                <Pressable
+                  onPress={() =>
+                    confirm({
+                      title: "Batalkan impor ini?",
+                      message: `${imported.count} transaksi yang baru diimpor akan dihapus permanen.`,
+                      confirmLabel: "Batalkan",
+                      onConfirm: () => {
+                        deleteTransactionsByBatch(lastBatchId);
+                        setLastBatchId(null);
+                        reset();
+                      },
+                    })
+                  }
+                  className="active:opacity-70"
+                >
+                  <Text className="font-sans-semibold text-[14px] text-saldio-red dark:text-saldio-dark-red">Batalkan impor</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         </>
       )}
 
-      {/* Modal ganti kategori */}
+      {/* Lembar ganti kategori */}
       <Modal
         visible={editingKey !== null}
         transparent
         animationType="fade"
         onRequestClose={() => setEditingKey(null)}
       >
-        <Pressable
-          className="flex-1 justify-center bg-black/40 px-8"
-          onPress={() => setEditingKey(null)}
-        >
-          <View className="rounded-3xl bg-white dark:bg-saldio-surface p-4">
-            <Text className="mb-2 px-2 font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">
+        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setEditingKey(null)}>
+          <Pressable onPress={() => {}} className="max-h-[75%] rounded-t-2xl bg-white pb-6 pt-4 dark:bg-saldio-dark-card">
+            <Text className="mb-2 px-5 font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">
               Pilih kategori
             </Text>
-            {allCategories(data.customCategories ?? []).filter((c) => c.key !== "Emas").map((c) => (
-              <Pressable
-                key={c.key}
-                onPress={() => {
-                  setRows((prev) =>
-                    prev.map((x) => (x.key === editingKey ? { ...x, category: c.key } : x))
-                  );
-                  setEditingKey(null);
-                }}
-                className="flex-row items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-saldio-bg dark:bg-saldio-dark-bg"
-              >
-                <View
-                  className="h-8 w-8 items-center justify-center rounded-lg"
-                  style={{ backgroundColor: c.background }}
+            <ScrollView>
+              {allCategories(data.customCategories ?? []).filter((c) => c.key !== "Emas").map((c) => (
+                <Pressable
+                  key={c.key}
+                  onPress={() => {
+                    setRows((prev) => prev.map((x) => (x.key === editingKey ? { ...x, category: c.key } : x)));
+                    setEditingKey(null);
+                  }}
+                  className="min-h-[52px] flex-row items-center gap-3.5 px-5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
                 >
-                  <Ionicons name={c.icon as never} size={15} color={c.color} />
-                </View>
-                <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{c.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+                  <CategoryIcon category={c.key} size={34} tinted />
+                  <Text className="font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink">{c.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
         </Pressable>
       </Modal>
     </Screen>

@@ -2,7 +2,12 @@
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useDarkColor } from "../lib/darkColors";
-import { useTheme } from "./ThemeProvider";
+
+function outline(name: string): string {
+  if (name.endsWith("-outline")) return name;
+  const glyphs = (Ionicons as unknown as { glyphMap?: Record<string, number> }).glyphMap;
+  return glyphs && `${name}-outline` in glyphs ? `${name}-outline` : name;
+}
 
 interface Props {
   icon: string;
@@ -30,35 +35,32 @@ export function EmptyState({
   onSecondary,
 }: Props) {
   const blue = useDarkColor("blue");
-  const { isDark } = useTheme();
-  const iconColor = iconColorProp ?? (isDark ? '#9CA3AF' : '#7D828C');
-  const iconBackground = iconBackgroundProp ?? (isDark ? '#2A3456' : '#EDF1F7');
+  const muted = useDarkColor("muted");
+  // Warna ikon/latar kustom diabaikan: keadaan kosong selalu netral.
+  void iconColorProp;
+  void iconBackgroundProp;
+  void actionVariant;
   return (
-    <View className="items-center rounded-3xl bg-white dark:bg-saldio-dark-card px-8 py-12">
-      <View
-        className="h-20 w-20 items-center justify-center rounded-3xl"
-        style={{ backgroundColor: iconBackground }}
-      >
-        <Ionicons name={icon as never} size={36} color={iconColor} />
+    <View className="items-center px-8 py-12">
+      <View className="h-16 w-16 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg">
+        <Ionicons name={outline(icon) as never} size={28} color={muted} />
       </View>
-      <Text className="mt-6 font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
-      <Text className="mt-2 text-center font-sans text-sm leading-5 text-saldio-muted dark:text-saldio-dark-muted">
+      <Text className="mt-4 text-center font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
+      <Text className="mt-1.5 text-center font-sans text-[14px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
         {description}
       </Text>
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
-          className={`mt-6 h-12 items-center justify-center rounded-full px-8 active:opacity-80 ${
-            actionVariant === "gold" ? "bg-saldio-gold dark:bg-saldio-dark-gold" : "bg-saldio-blue dark:bg-saldio-dark-blue"
-          }`}
+          className="mt-6 h-11 items-center justify-center rounded-[10px] bg-saldio-blue px-6 active:opacity-80 dark:bg-saldio-dark-blue"
         >
-          <Text className="font-sans-semibold text-sm text-white">{actionLabel}</Text>
+          <Text className="font-sans-semibold text-[14.5px] text-white dark:text-saldio-dark-bg">{actionLabel}</Text>
         </Pressable>
       ) : null}
       {secondaryLabel && onSecondary ? (
         <Pressable onPress={onSecondary} className="mt-4 flex-row items-center gap-1 active:opacity-70">
-          <Ionicons name="document-text" size={14} color={blue} />
-          <Text className="font-sans-semibold text-sm text-saldio-blue dark:text-saldio-dark-blue">{secondaryLabel}</Text>
+          <Ionicons name="document-text-outline" size={15} color={blue} />
+          <Text className="font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">{secondaryLabel}</Text>
         </Pressable>
       ) : null}
     </View>

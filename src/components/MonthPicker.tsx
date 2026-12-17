@@ -29,8 +29,9 @@ export function MonthPicker({ value, options, onChange }: Props) {
         <Ionicons name="chevron-down" size={13} color={blue} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable className="flex-1 justify-center bg-black/40 px-8" onPress={() => setOpen(false)}>
-          <View className="max-h-96 rounded-3xl bg-white dark:bg-saldio-dark-card p-2">
+        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
+          <View className="max-h-[70%] rounded-t-2xl bg-white pb-6 pt-4 dark:bg-saldio-dark-card">
+            <Text className="mb-1 px-5 font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">Pilih bulan</Text>
             <FlatList
               data={list}
               keyExtractor={(m) => m}
@@ -40,13 +41,11 @@ export function MonthPicker({ value, options, onChange }: Props) {
                     onChange(item);
                     setOpen(false);
                   }}
-                  className={`flex-row items-center justify-between rounded-xl px-4 py-3.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg ${
-                    item === value ? "bg-saldio-sky dark:bg-saldio-dark-sky" : ""
-                  }`}
+                  className="min-h-[50px] flex-row items-center justify-between px-5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
                 >
                   <Text
-                    className={`font-sans-semibold text-base ${
-                      item === value ? "text-saldio-blue dark:text-saldio-dark-blue" : "text-saldio-ink dark:text-saldio-dark-ink"
+                    className={`text-[15.5px] ${
+                      item === value ? "font-sans-semibold text-saldio-blue dark:text-saldio-dark-blue" : "font-sans text-saldio-ink dark:text-saldio-dark-ink"
                     }`}
                   >
                     {formatMonthLabel(item)}

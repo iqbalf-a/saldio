@@ -98,10 +98,10 @@ export function OnboardingScreen() {
         />
         <Pressable
           onPress={enterGuestMode}
-          className="mt-3 h-14 flex-row items-center justify-center gap-2 rounded-full border border-saldio-border dark:border-saldio-dark-border bg-white dark:bg-saldio-surface active:opacity-80"
+          className="mt-3 h-12 flex-row items-center justify-center gap-2 rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
         >
-          <Ionicons name="eye" size={16} color="#2F45C8" />
-          <Text className="font-sans-semibold text-base text-saldio-blue">
+          <Ionicons name="eye-outline" size={17} color={blue} />
+          <Text className="font-sans-semibold text-[15px] text-saldio-blue dark:text-saldio-dark-blue">
             Lihat Mode Tamu (data contoh)
           </Text>
         </Pressable>

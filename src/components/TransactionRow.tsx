@@ -65,7 +65,7 @@ export function TransactionRow({ tx, walletTag, walletTagColor }: Props) {
           <SourceChip source={tx.source} />
         </View>
       </View>
-      <Text className={`font-mono-semibold text-[12px] ${amountColor}`}>{amountText}</Text>
+      <Text className={`font-sans-semibold text-[12px] ${amountColor}`}>{amountText}</Text>
     </View>
   );
 }

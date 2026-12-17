@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
-import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useConfirm } from "../components/ConfirmModal";
@@ -9,11 +8,11 @@ import { useAppData } from "../state/AppDataContext";
 import type { AppData } from "../lib/types";
 import { isPinEnabled, verifyPin, getCachedEncryptionKey, getLockoutRemaining } from "../lib/pin";
 import { encryptWithKey, decryptWithKey, isEncryptedPayload } from "../lib/crypto";
-import { useTheme } from "../components/ThemeProvider";
 import { useDarkColor } from "../lib/darkColors";
+import { MenuGroup, MenuRow } from "../components/Menu";
+import { INPUT_BOX, Note } from "../components/Form";
 
 export function BackupScreen({ navigation }: { navigation: any }) {
-  const { isDark } = useTheme();
   const muted = useDarkColor("muted");
   const { data, replaceAll } = useAppData();
   const confirm = useConfirm();
@@ -223,12 +222,12 @@ export function BackupScreen({ navigation }: { navigation: any }) {
   };
 
   return (
-    <Screen header={<ScreenHeader title="Backup & Restore" />}>
+    <Screen surface header={<ScreenHeader title="Backup & Restore" />}>
 
       {/* PIN input modal — menggunakan PIN asli aplikasi (bukan passphrase bebas) */}
       {pinModalVisible && (
         <View className="absolute inset-0 z-50 items-center justify-center bg-black/50">
-          <View className="mx-8 w-full rounded-2xl bg-white dark:bg-saldio-surface p-6">
+          <View className="mx-8 w-full max-w-[360px] rounded-2xl bg-white p-6 dark:bg-saldio-dark-card">
             <Text className="text-center font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">
               {pinMode === "encrypt" ? "PIN untuk Enkripsi Backup" : "PIN untuk Dekripsi Backup"}
             </Text>
@@ -236,7 +235,7 @@ export function BackupScreen({ navigation }: { navigation: any }) {
               Masukkan PIN aplikasi Anda (6 digit)
             </Text>
             <TextInput
-              className="mt-4 rounded-xl border border-saldio-border dark:border-saldio-dark-border bg-saldio-bg dark:bg-saldio-dark-bg px-4 py-3 text-center font-mono-medium text-lg text-saldio-ink dark:text-saldio-dark-ink"
+              className={`${INPUT_BOX} mt-4 h-12 px-4 text-center font-sans-medium text-lg tracking-[4px] text-saldio-ink dark:text-saldio-dark-ink`}
               placeholder="PIN 6 digit"
               placeholderTextColor={muted}
               keyboardType="numeric"
@@ -254,83 +253,54 @@ export function BackupScreen({ navigation }: { navigation: any }) {
             <View className="mt-4 flex-row gap-3">
               <Pressable
                 onPress={() => { setPinModalVisible(false); setPendingData(null); setLockoutRemaining(0); }}
-                className="h-[44px] flex-1 items-center justify-center rounded-full border border-saldio-border dark:border-saldio-dark-border active:opacity-80"
+                className="h-12 flex-1 items-center justify-center rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
               >
                 <Text className="font-sans-semibold text-sm text-saldio-muted dark:text-saldio-dark-muted">Batal</Text>
               </Pressable>
+              <View className="flex-1">
               <PrimaryButton
                 label={pinMode === "encrypt" ? "Enkripsi" : "Dekripsi"}
                 onPress={handlePinSubmit}
                 disabled={pinInput.length !== 6 || lockoutRemaining > 0}
               />
+              </View>
             </View>
           </View>
         </View>
       )}
 
-      {/* Info data */}
-      <View className="mb-6 rounded-2xl bg-white dark:bg-saldio-surface p-5">
-        <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Data Anda</Text>
-        <View className="mt-3 flex-row items-center justify-between py-2 border-b border-saldio-border dark:border-saldio-dark-border">
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Jumlah dompet</Text>
-          <Text className="font-mono-medium text-sm text-saldio-ink dark:text-saldio-dark-ink">{data.wallets.length}</Text>
-        </View>
-        <View className="flex-row items-center justify-between py-2 border-b border-saldio-border dark:border-saldio-dark-border">
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Jumlah transaksi</Text>
-          <Text className="font-mono-medium text-sm text-saldio-ink dark:text-saldio-dark-ink">{data.transactions.length}</Text>
-        </View>
-        <View className="flex-row items-center justify-between py-2">
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Riwayat harga emas</Text>
-          <Text className="font-mono-medium text-sm text-saldio-ink dark:text-saldio-dark-ink">{data.goldPriceLog.length} entri</Text>
-        </View>
-      </View>
+      <Text className="font-sans text-[14px] leading-5 text-saldio-soft dark:text-saldio-dark-soft">
+        Simpan salinan datamu sebagai file JSON, atau kembalikan dari file backup sebelumnya.
+      </Text>
 
-      {/* Export button */}
-      <View className="mb-4 rounded-2xl bg-white dark:bg-saldio-surface p-5">
-        <View className="mb-4 flex-row items-start gap-3 rounded-xl bg-saldio-green-bg dark:bg-saldio-dark-green-bg p-4">
-          <Ionicons name="cloud-upload-outline" size={20} color="#0E8A4E" />
-          <Text className="flex-1 font-sans text-sm leading-5 text-saldio-green dark:text-saldio-dark-green">
-            Export data ke file JSON untuk di-backup di perangkat atau komputer Anda.
-          </Text>
-        </View>
-        <PrimaryButton
-          label="Export Data"
+      <MenuGroup title="Data saat ini">
+        <MenuRow icon="wallet-outline" label="Dompet" value={String(data.wallets.length)} />
+        <MenuRow icon="swap-vertical-outline" label="Transaksi" value={String(data.transactions.length)} />
+        <MenuRow icon="trending-up-outline" label="Riwayat harga emas" value={`${data.goldPriceLog.length} entri`} />
+      </MenuGroup>
+
+      <MenuGroup title="Cadangan">
+        <MenuRow
+          icon="cloud-upload-outline"
+          label="Ekspor data"
+          value="File JSON"
           onPress={exportData}
-          loading={busy}
           disabled={busy}
+          right={busy ? <ActivityIndicator size="small" color={muted} /> : undefined}
         />
-      </View>
+        <MenuRow icon="cloud-download-outline" label="Impor data" onPress={importData} disabled={busy} />
+      </MenuGroup>
 
-      {/* Import button */}
-      <View className="mb-4 rounded-2xl bg-white dark:bg-saldio-surface p-5">
-        <View className="mb-4 flex-row items-start gap-3 rounded-xl bg-saldio-sky dark:bg-saldio-dark-sky p-4">
-          <Ionicons name="cloud-download-outline" size={20} color="#2F45C8" />
-          <Text className="flex-1 font-sans text-sm leading-5 text-saldio-blue">
-            Import file backup JSON untuk mengembalikan data. Data saat ini akan diganti.
-          </Text>
-        </View>
-        <PrimaryButton
-          label="Import Data"
-          onPress={importData}
-          loading={busy}
-          disabled={busy}
-          variant="primary"
-        />
-      </View>
-
-      {/* Error message */}
       {error ? (
-        <View className="mt-4 flex-row items-start gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-4">
-          <Ionicons name="alert-circle" size={16} color="#D23B2F" />
-          <Text className="flex-1 font-sans text-xs leading-4 text-saldio-red dark:text-saldio-dark-red">{error}</Text>
-        </View>
+        <Note icon="alert-circle-outline" tone="danger" className="mt-4">
+          {error}
+        </Note>
       ) : null}
 
-      <View className="mt-6 rounded-2xl bg-saldio-bg dark:bg-saldio-dark-bg p-4">
-        <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">
-          Backup disimpan di perangkat Anda. Pastikan file backup aman dan tidak hilang.
-        </Text>
-      </View>
+      <Note className="mt-5">
+        Impor akan mengganti seluruh data saat ini. Jika PIN aktif, file backup dienkripsi dengan PIN-mu. Simpan file
+        di tempat yang aman.
+      </Note>
     </Screen>
   );
 }

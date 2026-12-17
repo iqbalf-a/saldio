@@ -8,6 +8,9 @@ import { useAppData } from "../state/AppDataContext";
 import { allCategories, CATEGORIES } from "../lib/categories";
 import { useConfirm } from "../components/ConfirmModal";
 import { useTheme } from "../components/ThemeProvider";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { FieldLabel, INPUT_BOX } from "../components/Form";
+import { useDarkColor } from "../lib/darkColors";
 import type { Category } from "../lib/categories";
 import type { HomeScreenProps } from "../navigation/types";
 
@@ -22,6 +25,9 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
   const { data, addCustomCategory, updateCustomCategory, removeCustomCategory } = useAppData();
   const confirm = useConfirm();
   const { isDark } = useTheme();
+  const soft = useDarkColor("soft");
+  const blue = useDarkColor("blue");
+  const red = useDarkColor("red");
   const COLOR_OPTIONS = [
     { color: "#E86A33", background: "#FDEEE4" },
     { color: "#2F6BFF", background: "#E8F0FE" },
@@ -93,90 +99,99 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
   const palette = COLOR_OPTIONS[colorIdx];
   const isFormOpen = adding || editing !== null;
 
-  return (
-    <Screen header={<ScreenHeader title="Kategori" />}>
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
 
-      <View className="mb-4 flex-row items-center justify-between">
-        <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-          {CATEGORIES.length} bawaan · {customList.length} kustom
-        </Text>
-        {!isFormOpen && (
-          <Pressable
-            onPress={startAdd}
-            className="flex-row items-center gap-1.5 rounded-xl bg-saldio-blue px-3 py-2 active:opacity-70"
-          >
-            <Ionicons name="add" size={16} color="#fff" />
-            <Text className="font-sans-semibold text-xs text-white">Tambah</Text>
-          </Pressable>
-        )}
-      </View>
+  return (
+    <Screen
+      surface
+      header={
+        <ScreenHeader
+          title="Kategori"
+          right={
+            !isFormOpen ? (
+              <Pressable onPress={startAdd} hitSlop={8} accessibilityLabel="Tambah kategori" className="flex-row items-center gap-1 active:opacity-70">
+                <Ionicons name="add" size={18} color={blue} />
+                <Text className="font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">Tambah</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+        {CATEGORIES.length} bawaan · {customList.length} kustom
+      </Text>
 
       {/* Form tambah / edit */}
       {isFormOpen && (
-        <View className="mb-5 rounded-2xl bg-white dark:bg-saldio-surface p-4">
-          <Text className="mb-3 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            {adding ? "Kategori Baru" : "Edit Kategori"}
+        <View className="mt-4 rounded-xl border border-saldio-border p-4 dark:border-saldio-dark-border">
+          <Text className="mb-4 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+            {adding ? "Kategori baru" : "Edit kategori"}
           </Text>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Nama</Text>
-          <View className="mb-4 rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg px-3 py-2.5">
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="mis. Kopi, Parkir, Langganan…"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
-              className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
-              autoFocus
-            />
+          <FieldLabel>Nama</FieldLabel>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="mis. Kopi, Parkir, Langganan…"
+            placeholderTextColor={placeholderColor}
+            className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
+            autoFocus
+          />
+
+          <FieldLabel className="mt-4">Ikon</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {ICON_OPTIONS.map((ic) => {
+              const active = icon === ic;
+              return (
+                <Pressable
+                  key={ic}
+                  onPress={() => setIcon(ic)}
+                  accessibilityLabel={`Ikon ${ic}`}
+                  accessibilityState={{ selected: active }}
+                  className={`h-10 w-10 items-center justify-center rounded-[10px] border ${
+                    active
+                      ? "border-saldio-blue bg-saldio-sky dark:border-saldio-dark-blue dark:bg-saldio-dark-sky"
+                      : "border-saldio-border dark:border-saldio-dark-border"
+                  }`}
+                >
+                  <Ionicons name={ic as keyof typeof Ionicons.glyphMap} size={18} color={active ? blue : soft} />
+                </Pressable>
+              );
+            })}
           </View>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Ikon</Text>
-          <View className="mb-4 flex-row flex-wrap gap-2">
-            {ICON_OPTIONS.map((ic) => (
-              <Pressable
-                key={ic}
-                onPress={() => setIcon(ic)}
-                className={`h-10 w-10 items-center justify-center rounded-xl ${
-                  icon === ic ? "bg-saldio-blue" : "bg-saldio-bg dark:bg-saldio-dark-bg"
-                }`}
-              >
-                <Ionicons
-                  name={ic as keyof typeof Ionicons.glyphMap}
-                  size={18}
-                  color={icon === ic ? "#fff" : isDark ? "#94A3B8" : "#5C616B"}
-                />
-              </Pressable>
-            ))}
-          </View>
-
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Warna</Text>
-          <View className="mb-4 flex-row flex-wrap gap-2">
+          <FieldLabel className="mt-4">Warna</FieldLabel>
+          <View className="flex-row flex-wrap gap-2.5">
             {COLOR_OPTIONS.map((c, i) => (
               <Pressable
                 key={c.color}
                 onPress={() => setColorIdx(i)}
-                className={`h-8 w-8 rounded-full ${
-                  colorIdx === i ? "border-2 border-saldio-ink" : ""
-                }`}
-                style={{ backgroundColor: c.color }}
-              />
+                accessibilityLabel={`Warna ${i + 1}`}
+                accessibilityState={{ selected: colorIdx === i }}
+                className={`h-8 w-8 items-center justify-center rounded-full ${colorIdx === i ? "border-2 border-saldio-ink dark:border-saldio-dark-ink" : ""}`}
+              >
+                <View className="h-6 w-6 rounded-full" style={{ backgroundColor: c.color }} />
+              </Pressable>
             ))}
           </View>
 
-          {/* Preview */}
-          <View className="mb-4 flex-row items-center gap-2 rounded-xl p-3" style={{ backgroundColor: palette.background }}>
-            <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={20} color={palette.color} />
-            <Text className="font-sans-semibold text-sm" style={{ color: palette.color }}>
-              {name.trim() || "Preview"}
+          {/* Pratinjau — tampil seperti di pemilih kategori form transaksi */}
+          <View className="mt-4 flex-row items-center gap-2.5">
+            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: isDark ? `${palette.color}2E` : palette.background }}>
+              <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={17} color={palette.color} />
+            </View>
+            <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+              {name.trim() || "Pratinjau"}
             </Text>
           </View>
 
-          <View className="flex-row gap-3">
+          <View className="mt-5 flex-row gap-3">
             <Pressable
               onPress={cancel}
-              className="flex-1 h-[52px] items-center justify-center rounded-full bg-saldio-border dark:bg-saldio-dark-border active:opacity-80"
+              className="h-12 flex-1 items-center justify-center rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
             >
-              <Text className="font-sans-semibold text-base text-saldio-muted dark:text-saldio-dark-muted">Batal</Text>
+              <Text className="font-sans-semibold text-[15px] text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
             </Pressable>
             <View className="flex-1">
               <PrimaryButton label="Simpan" onPress={save} disabled={!name.trim()} />
@@ -185,47 +200,32 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
         </View>
       )}
 
-      {/* Daftar kategori bawaan */}
-      <Text className="mb-2 font-sans-semibold text-xs uppercase text-saldio-muted dark:text-saldio-dark-muted">Bawaan</Text>
-      <ListGroup inset={51} className="mb-4">
-        {CATEGORIES.map((cat) => (
-          <View key={cat.key} className="flex-row items-center gap-3 px-3 py-2.5">
-            <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: cat.background }}>
-              <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={18} color={cat.color} />
-            </View>
-            <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{cat.label}</Text>
-            <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Bawaan</Text>
-          </View>
-        ))}
-      </ListGroup>
-
-      {/* Daftar kategori kustom */}
       {customList.length > 0 && (
         <>
-          <Text className="mb-2 font-sans-semibold text-xs uppercase text-saldio-muted dark:text-saldio-dark-muted">Kustom</Text>
-          <ListGroup inset={51}>
+          <Text className="pb-1 pt-5 font-sans-semibold text-[13px] text-saldio-muted dark:text-saldio-dark-muted">Kustom</Text>
+          <ListGroup flush inset={70}>
             {customList.map((cat) => {
               const matched = all.find((c) => c.key === cat.key);
               if (!matched) return null;
               return (
-                <View key={cat.key} className="flex-row items-center gap-3 px-3 py-2.5">
-                  <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: matched.background }}>
-                    <Ionicons name={matched.icon as keyof typeof Ionicons.glyphMap} size={18} color={matched.color} />
-                  </View>
-                  <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{matched.label}</Text>
+                <View key={cat.key} className="min-h-[56px] flex-row items-center gap-3.5 px-5">
+                  <CategoryIcon category={matched.key} size={36} />
+                  <Text className="flex-1 font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{matched.label}</Text>
                   <Pressable
                     hitSlop={8}
                     onPress={() => startEdit(matched)}
-                    className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
+                    accessibilityLabel={`Edit ${matched.label}`}
+                    className="h-9 w-9 items-center justify-center active:opacity-60"
                   >
-                    <Ionicons name="pencil" size={14} color={isDark ? "#94A3B8" : "#5C616B"} />
+                    <Ionicons name="create-outline" size={18} color={soft} />
                   </Pressable>
                   <Pressable
                     hitSlop={8}
                     onPress={() => handleDelete(matched)}
-                    className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
+                    accessibilityLabel={`Hapus ${matched.label}`}
+                    className="h-9 w-9 items-center justify-center active:opacity-60"
                   >
-                    <Ionicons name="trash-outline" size={14} color="#D23B2F" />
+                    <Ionicons name="trash-outline" size={18} color={red} />
                   </Pressable>
                 </View>
               );
@@ -233,6 +233,16 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
           </ListGroup>
         </>
       )}
+
+      <Text className="pb-1 pt-5 font-sans-semibold text-[13px] text-saldio-muted dark:text-saldio-dark-muted">Bawaan</Text>
+      <ListGroup flush inset={70}>
+        {CATEGORIES.map((cat) => (
+          <View key={cat.key} className="min-h-[56px] flex-row items-center gap-3.5 px-5">
+            <CategoryIcon category={cat.key} size={36} />
+            <Text className="flex-1 font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{cat.label}</Text>
+          </View>
+        ))}
+      </ListGroup>
     </Screen>
   );
 }

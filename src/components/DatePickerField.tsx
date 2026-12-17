@@ -3,6 +3,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { formatMediumDate, formatMonthLabel, parseISODate, toISODate } from "../lib/format";
 import { useDarkColor } from "../lib/darkColors";
+import { ChoiceChip, INPUT_BOX } from "./Form";
 
 const WEEKDAYS_LONG = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const WEEKDAYS_MIN = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -24,11 +25,13 @@ export function DatePickerField({ value, onChange, accent = "blue" }: Props) {
 
   const todayIso = toISODate(new Date());
   const yesterdayIso = toISODate(new Date(Date.now() - 86400000));
-  const accentBg = accent === "gold" ? "bg-saldio-gold dark:bg-saldio-dark-gold" : "bg-saldio-blue dark:bg-saldio-dark-blue";
-  const accentText = accent === "gold" ? "text-saldio-gold-deep dark:text-saldio-dark-gold-deep" : "text-saldio-blue dark:text-saldio-dark-blue";
-  const accentSoftBg = accent === "gold" ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg" : "bg-saldio-sky dark:bg-saldio-dark-sky";
-  const accentColor = accent === "gold" ? "#8A6A10" : "#2F45C8";
+  // Satu warna aksen di seluruh aplikasi; prop `accent` dipertahankan untuk pemanggil lama.
+  void accent;
+  const accentBg = "bg-saldio-blue dark:bg-saldio-dark-blue";
+  const accentText = "text-saldio-blue dark:text-saldio-dark-blue";
+  const accentColor = useDarkColor("blue");
   const ink = useDarkColor("ink");
+  const soft = useDarkColor("soft");
   const muted = useDarkColor("muted");
 
   const openPicker = () => {
@@ -65,34 +68,23 @@ export function DatePickerField({ value, onChange, accent = "blue" }: Props) {
   return (
     <View>
       {/* Chip cepat */}
-      <View className="mb-2 flex-row gap-2">
+      <View className="mb-2.5 flex-row gap-2">
         {[
           { label: "Hari ini", iso: todayIso },
           { label: "Kemarin", iso: yesterdayIso },
         ].map((opt) => (
-          <Pressable
-            key={opt.label}
-            onPress={() => onChange(opt.iso)}
-            className={`rounded-full px-4 py-2 ${value === opt.iso ? accentSoftBg : "bg-white dark:bg-saldio-dark-card"}`}
-          >
-            <Text
-              className={`font-sans-semibold text-xs ${
-                value === opt.iso ? accentText : "text-saldio-soft dark:text-saldio-dark-soft"
-              }`}
-            >
-              {opt.label}
-            </Text>
-          </Pressable>
+          <ChoiceChip key={opt.label} label={opt.label} active={value === opt.iso} onPress={() => onChange(opt.iso)} />
         ))}
       </View>
 
       {/* Field tanggal */}
       <Pressable
         onPress={openPicker}
-        className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-dark-card px-4 py-3.5 active:opacity-80"
+        accessibilityLabel="Pilih tanggal"
+        className={`${INPUT_BOX} h-12 flex-row items-center gap-3 px-3.5 active:opacity-80`}
       >
-        <Ionicons name="calendar" size={18} color={accentColor} />
-        <Text className="flex-1 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">
+        <Ionicons name="calendar-outline" size={18} color={soft} />
+        <Text className="flex-1 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
           {WEEKDAYS_LONG[selected.getDay()]}, {formatMediumDate(toISODate(selected))}
         </Text>
         <Ionicons name="chevron-down" size={16} color={muted} />
@@ -101,21 +93,21 @@ export function DatePickerField({ value, onChange, accent = "blue" }: Props) {
       {/* Kalender */}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
-          <Pressable className="mx-4 mb-6 rounded-3xl bg-white dark:bg-saldio-dark-card p-5" onPress={() => {}}>
+          <Pressable className="rounded-t-2xl bg-white px-5 pb-8 pt-5 dark:bg-saldio-dark-card" onPress={() => {}}>
             {/* Navigasi bulan */}
             <View className="mb-4 flex-row items-center justify-between">
               <Pressable
                 onPress={() => shiftMonth(-1)}
-                className="h-10 w-10 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
+                className="h-10 w-10 items-center justify-center rounded-full active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
               >
                 <Ionicons name="chevron-back" size={18} color={ink} />
               </Pressable>
-              <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">
+              <Text className="font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">
                 {formatMonthLabel(`${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`)}
               </Text>
               <Pressable
                 onPress={() => shiftMonth(1)}
-                className="h-10 w-10 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
+                className="h-10 w-10 items-center justify-center rounded-full active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
               >
                 <Ionicons name="chevron-forward" size={18} color={ink} />
               </Pressable>
@@ -153,7 +145,7 @@ export function DatePickerField({ value, onChange, accent = "blue" }: Props) {
                       >
                         <Text
                           className={`font-sans-semibold text-sm ${
-                            isSelected ? "text-white" : isToday ? accentText : "text-saldio-ink dark:text-saldio-dark-ink"
+                            isSelected ? "text-white dark:text-saldio-dark-bg" : isToday ? accentText : "text-saldio-ink dark:text-saldio-dark-ink"
                           }`}
                         >
                           {day}

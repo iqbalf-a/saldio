@@ -7,11 +7,16 @@ import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
 import { useConfirm } from "../components/ConfirmModal";
 import { allCategories } from "../lib/categories";
-import { formatRupiah, toISODate } from "../lib/format";
+import { formatRupiah, formatShortDate, toISODate } from "../lib/format";
 import type { RecurringFrequency, RecurringTransaction, Wallet } from "../lib/types";
 import { useDarkColor } from "../lib/darkColors";
 import { useTheme } from "../components/ThemeProvider";
 import type { HomeScreenProps } from "../navigation/types";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { WalletBadge } from "../components/WalletBadge";
+import { DatePickerField } from "../components/DatePickerField";
+import { ChoiceChip, FieldLabel, FormSwitch, INPUT_BOX } from "../components/Form";
+import { TABULAR } from "../components/Section";
 
 const FREQ_OPTIONS: { key: RecurringFrequency; label: string }[] = [
   { key: "weekly", label: "Mingguan" },
@@ -19,11 +24,9 @@ const FREQ_OPTIONS: { key: RecurringFrequency; label: string }[] = [
   { key: "yearly", label: "Tahunan" },
 ];
 
-const FREQ_ICONS: Record<RecurringFrequency, string> = {
-  weekly: "calendar-outline",
-  monthly: "calendar",
-  yearly: "today",
-};
+function withDots(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
 
 export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const { data, addRecurring, updateRecurring, removeRecurring } = useAppData();
@@ -33,7 +36,8 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const recurring = data.recurringTransactions ?? [];
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const cardColor = useDarkColor("card");
+  const blue = useDarkColor("blue");
+  const muted = useDarkColor("muted");
   const { isDark } = useTheme();
 
   const [title, setTitle] = useState("");
@@ -103,137 +107,122 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
   const canSubmit = !!title.trim() && parseInt(amount.replace(/\D/g, ""), 10) > 0 && !!walletId && validDate;
 
-  return (
-    <Screen header={<ScreenHeader title="Transaksi Berulang" />}>
+  const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const freqLabel = (f: RecurringFrequency) => FREQ_OPTIONS.find((o) => o.key === f)?.label ?? "";
+  const pickableCats = cats.filter((c) => c.key !== "Emas" && c.key !== "Transfer");
+  const activeCount = recurring.filter((r) => r.active).length;
 
-      <Text className="mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-        {recurring.length} transaksi aktif
+  return (
+    <Screen
+      surface
+      header={
+        <ScreenHeader
+          title="Transaksi Berulang"
+          right={
+            !isFormOpen ? (
+              <Pressable onPress={startAdd} hitSlop={8} accessibilityLabel="Tambah transaksi berulang" className="flex-row items-center gap-1 active:opacity-70">
+                <Ionicons name="add" size={18} color={blue} />
+                <Text className="font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">Tambah</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+        {activeCount} aktif{recurring.length > activeCount ? ` · ${recurring.length - activeCount} dijeda` : ""}
       </Text>
 
       {recurring.length === 0 && !isFormOpen && (
-        <View className="items-center rounded-2xl bg-white dark:bg-saldio-surface p-8">
-          <Ionicons name="repeat" size={40} color="#D0D5DD" />
-          <Text className="mt-3 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Belum ada transaksi berulang</Text>
-          <Text className="mt-1 text-center font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+        <View className="items-center px-6 py-12">
+          <Ionicons name="repeat-outline" size={36} color={muted} />
+          <Text className="mt-3 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Belum ada transaksi berulang</Text>
+          <Text className="mt-1 text-center font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
             Tambahkan langganan atau tagihan rutin seperti Netflix, listrik, atau asuransi.
           </Text>
+          <Pressable
+            onPress={startAdd}
+            className="mt-5 h-11 flex-row items-center gap-1.5 rounded-[10px] border border-saldio-border px-4 active:opacity-70 dark:border-saldio-dark-border"
+          >
+            <Ionicons name="add" size={18} color={blue} />
+            <Text className="font-sans-semibold text-[14px] text-saldio-blue dark:text-saldio-dark-blue">Tambah transaksi berulang</Text>
+          </Pressable>
         </View>
       )}
 
       {/* Form tambah / edit */}
       {isFormOpen && (
-        <View className="mb-5 rounded-2xl bg-white dark:bg-saldio-surface p-4">
-          <Text className="mb-3 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            {adding ? "Transaksi Baru" : "Edit Transaksi"}
+        <View className="mt-4 rounded-xl border border-saldio-border p-4 dark:border-saldio-dark-border">
+          <Text className="mb-4 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+            {adding ? "Transaksi berulang baru" : "Edit transaksi berulang"}
           </Text>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Judul</Text>
-          <View className="mb-3 rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg px-3 py-2.5">
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder="mis. Netflix, Listrik, Asuransi…"
-              placeholderTextColor="#7D828C"
-              className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
-              autoFocus
-            />
-          </View>
+          <FieldLabel>Judul</FieldLabel>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="mis. Netflix, Listrik, Asuransi…"
+            placeholderTextColor={placeholderColor}
+            className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
+            autoFocus
+          />
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Jumlah (Rp)</Text>
-          <View className="mb-3 rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg px-3 py-2.5">
+          <FieldLabel className="mt-4">Jumlah</FieldLabel>
+          <View className={`${INPUT_BOX} h-12 flex-row items-center gap-1.5 px-3.5`}>
+            <Text className="font-sans-medium text-[15px] text-saldio-muted dark:text-saldio-dark-muted">Rp</Text>
             <TextInput
-              value={amount}
-              onChangeText={setAmount}
+              value={amount ? withDots(amount.replace(/\D/g, "")) : ""}
+              onChangeText={(v) => setAmount(v.replace(/\D/g, ""))}
               placeholder="0"
-              placeholderTextColor="#7D828C"
+              placeholderTextColor={placeholderColor}
               keyboardType="numeric"
-              className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
+              style={{ ...TABULAR, minWidth: 0 }}
+              className="flex-1 font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Frekuensi</Text>
-          <View className="mb-3 flex-row gap-2">
+          <FieldLabel className="mt-4">Frekuensi</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
             {FREQ_OPTIONS.map((f) => (
-              <Pressable
-                key={f.key}
-                onPress={() => setFrequency(f.key)}
-                className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 ${
-                  frequency === f.key ? "bg-saldio-blue" : "bg-saldio-bg dark:bg-saldio-dark-bg"
-                }`}
-              >
-                <Ionicons
-                  name={FREQ_ICONS[f.key] as keyof typeof Ionicons.glyphMap}
-                  size={14}
-                  color={frequency === f.key ? "#fff" : "#5C616B"}
-                />
-                <Text
-                  className={`font-sans-semibold text-xs ${
-                    frequency === f.key ? "text-white" : "text-saldio-muted dark:text-saldio-dark-muted"
-                  }`}
-                >
-                  {f.label}
-                </Text>
-              </Pressable>
+              <ChoiceChip key={f.key} label={f.label} active={frequency === f.key} onPress={() => setFrequency(f.key)} />
             ))}
           </View>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Tanggal Jatuh Tempo</Text>
-          <View className="mb-3 rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg px-3 py-2.5">
-            <TextInput
-              value={dueDate}
-              onChangeText={setDueDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor="#7D828C"
-              keyboardType="numbers-and-punctuation"
-              className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
-            />
-          </View>
+          <FieldLabel className="mt-4">Jatuh tempo berikutnya</FieldLabel>
+          <DatePickerField value={dueDate} onChange={setDueDate} />
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Dompet</Text>
-          <View className="mb-3 flex-row flex-wrap gap-2">
+          <FieldLabel className="mt-4">Dompet</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
             {data.wallets?.map((w: Wallet) => (
-              <Pressable
+              <ChoiceChip
                 key={w.id}
+                label={w.name}
+                active={walletId === w.id}
                 onPress={() => setWalletId(w.id)}
-                className={`rounded-xl px-3 py-2 ${
-                  walletId === w.id ? "bg-saldio-blue" : "bg-saldio-bg dark:bg-saldio-dark-bg"
-                }`}
-              >
-                <Text className={`font-sans-semibold text-xs ${walletId === w.id ? "text-white" : "text-saldio-ink dark:text-saldio-dark-ink"}`}>
-                  {w.name}
-                </Text>
-              </Pressable>
+                leading={<WalletBadge name={w.name} template={w.template} type={w.type} size={22} />}
+              />
             ))}
           </View>
 
-          <Text className="mb-1.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Kategori</Text>
-          <View className="mb-4 flex-row flex-wrap gap-2">
-            {cats.filter((c) => c.key !== "Emas" && c.key !== "Transfer").slice(0, 10).map((c) => (
-              <Pressable
+          <FieldLabel className="mt-4">Kategori</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {pickableCats.map((c) => (
+              <ChoiceChip
                 key={c.key}
+                label={c.label}
+                active={category === c.key}
                 onPress={() => setCategory(c.key)}
-                className={`flex-row items-center gap-1 rounded-lg px-2 py-1.5 ${
-                  category === c.key ? "bg-saldio-blue" : "bg-saldio-bg dark:bg-saldio-dark-bg"
-                }`}
-              >
-                <Ionicons
-                  name={c.icon as keyof typeof Ionicons.glyphMap}
-                  size={12}
-                  color={category === c.key ? "#fff" : c.color}
-                />
-                <Text className={`text-xs ${category === c.key ? "text-white" : "text-saldio-ink dark:text-saldio-dark-ink"}`}>
-                  {c.label}
-                </Text>
-              </Pressable>
+                leading={<CategoryIcon category={c.key} size={22} tinted />}
+              />
             ))}
           </View>
 
-          <View className="flex-row gap-3">
+          <View className="mt-5 flex-row gap-3">
             <Pressable
               onPress={cancel}
-              className="flex-1 h-[52px] items-center justify-center rounded-full bg-saldio-border dark:bg-saldio-dark-border active:opacity-80"
+              className="h-12 flex-1 items-center justify-center rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
             >
-              <Text className="font-sans-semibold text-base text-saldio-muted dark:text-saldio-dark-muted">Batal</Text>
+              <Text className="font-sans-semibold text-[15px] text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
             </Pressable>
             <View className="flex-1">
               <PrimaryButton label="Simpan" onPress={save} disabled={!canSubmit} />
@@ -244,77 +233,46 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
 
       {/* Daftar transaksi berulang */}
       {recurring.length > 0 && (
-        <View>
-          {!isFormOpen && (
-            <Pressable
-              onPress={startAdd}
-              className="mb-2 flex-row items-center justify-center gap-1.5 rounded-2xl border border-dashed border-saldio-border dark:border-saldio-dark-border py-3 active:opacity-70"
-            >
-              <Ionicons name="add-circle-outline" size={18} color={isDark ? "#8098FF" : "#2F45C8"} />
-              <Text className="font-sans-semibold text-sm text-saldio-blue dark:text-saldio-dark-blue">Tambah Baru</Text>
-            </Pressable>
-          )}
-          <ListGroup>
+        <ListGroup flush inset={70} className="mt-3">
           {recurring.map((r) => {
-            const cat = cats.find((c) => c.key === r.category);
             const wallet = data.wallets?.find((w: Wallet) => w.id === r.walletId);
             return (
-              <View
-                key={r.id}
-                className={`px-3 py-2.5 ${!r.active ? "opacity-50" : ""}`}
-              >
-                <View className="flex-row items-center gap-3">
-                  <View
-                    className="h-9 w-9 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: cat?.background ?? cardColor }}
-                  >
-                    <Ionicons
-                      name={(cat?.icon ?? "repeat") as keyof typeof Ionicons.glyphMap}
-                      size={18}
-                      color={cat?.color ?? "#5C616B"}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{r.title}</Text>
-                    <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                      {formatRupiah(r.amount)} · {FREQ_OPTIONS.find((f) => f.key === r.frequency)?.label} · {wallet?.name ?? "?"}
+              <View key={r.id} className="flex-row items-center gap-3.5 px-5 py-3">
+                <View style={!r.active ? { opacity: 0.45 } : undefined}>
+                  <CategoryIcon category={r.category} size={36} />
+                </View>
+                <Pressable onPress={() => startEdit(r)} className="flex-1 active:opacity-70" accessibilityLabel={`Edit ${r.title}`}>
+                  <View className="flex-row items-baseline justify-between gap-2">
+                    <Text
+                      numberOfLines={1}
+                      className={`flex-1 font-sans-medium text-[15px] ${r.active ? "text-saldio-ink dark:text-saldio-dark-ink" : "text-saldio-muted dark:text-saldio-dark-muted"}`}
+                    >
+                      {r.title}
+                    </Text>
+                    <Text
+                      style={TABULAR}
+                      className={`font-sans-medium text-[15px] ${r.active ? "text-saldio-ink dark:text-saldio-dark-ink" : "text-saldio-muted dark:text-saldio-dark-muted"}`}
+                    >
+                      {formatRupiah(r.amount).replace(/^Rp\s?/, "")}
                     </Text>
                   </View>
-                </View>
-                <View className="mt-2 flex-row items-center justify-between">
-                  <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                    Jatuh tempo: {r.nextDue}
+                  <Text numberOfLines={1} className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                    {r.active ? `${freqLabel(r.frequency)} · ${formatShortDate(r.nextDue)}` : "Dijeda"} · {wallet?.name ?? "?"}
                   </Text>
-                  <View className="flex-row gap-2">
-                    <Pressable
-                      onPress={() => handleToggle(r)}
-                      className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg px-2 active:opacity-70"
-                    >
-                      <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                        {r.active ? "Nonaktif" : "Aktif"}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      hitSlop={8}
-                      onPress={() => startEdit(r)}
-                      className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
-                    >
-                      <Ionicons name="pencil" size={12} color="#5C616B" />
-                    </Pressable>
-                    <Pressable
-                      hitSlop={8}
-                      onPress={() => handleDelete(r)}
-                      className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
-                    >
-                      <Ionicons name="trash-outline" size={12} color="#D23B2F" />
-                    </Pressable>
-                  </View>
-                </View>
+                </Pressable>
+                <FormSwitch value={r.active} onValueChange={() => handleToggle(r)} />
+                <Pressable
+                  hitSlop={8}
+                  onPress={() => handleDelete(r)}
+                  accessibilityLabel={`Hapus ${r.title}`}
+                  className="h-8 w-6 items-center justify-center active:opacity-60"
+                >
+                  <Ionicons name="trash-outline" size={17} color={muted} />
+                </Pressable>
               </View>
             );
           })}
-          </ListGroup>
-        </View>
+        </ListGroup>
       )}
     </Screen>
   );

@@ -4,8 +4,6 @@ import { formatCompactRupiah, toISODate } from "../../lib/format";
 import { useDarkColor } from "../../lib/darkColors";
 
 const WEEKDAYS_MIN = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const GREEN = "#0E8A4E";
-const RED = "#D23B2F";
 
 interface Props {
   /** "2026-07" */
@@ -25,6 +23,9 @@ export function ExpenseCalendar({ yearMonth, dailyTotals, selectedDate, onSelect
   const [year, month] = yearMonth.split("-").map(Number); // month: 1-indexed
   const ink = useDarkColor("ink");
   const muted = useDarkColor("muted");
+  const GREEN = useDarkColor("green");
+  const RED = useDarkColor("red");
+  const blue = useDarkColor("blue");
   const todayIso = toISODate(new Date());
 
   const maxAbs = useMemo(() => {
@@ -45,7 +46,7 @@ export function ExpenseCalendar({ yearMonth, dailyTotals, selectedDate, onSelect
   const isoOf = (day: number) => toISODate(new Date(year, month - 1, day));
 
   return (
-    <View className="rounded-3xl bg-white dark:bg-saldio-dark-card p-4">
+    <View className="py-2">
       <View className="mb-2 flex-row">
         {WEEKDAYS_MIN.map((d) => (
           <View key={d} className="flex-1 items-center py-1">
@@ -61,28 +62,28 @@ export function ExpenseCalendar({ yearMonth, dailyTotals, selectedDate, onSelect
             const value = dailyTotals[iso];
             const hasData = value !== undefined && value !== 0;
             const intensity = hasData && maxAbs > 0 ? Math.abs(value) / maxAbs : 0;
-            const bg = hasData ? hexWithAlpha(value > 0 ? GREEN : RED, 0.15 + intensity * 0.7) : "transparent";
+            const bg = hasData ? hexWithAlpha(value > 0 ? GREEN : RED, 0.06 + intensity * 0.3) : "transparent";
             const isSelected = iso === selectedDate;
             const isToday = iso === todayIso;
             return (
               <View key={di} className="flex-1 p-0.5" style={{ aspectRatio: 1 }}>
                 <Pressable
                   onPress={() => onSelectDate(iso)}
-                  className="flex-1 items-center justify-center rounded-xl active:opacity-70"
+                  className="flex-1 items-center justify-center rounded-[8px] active:opacity-70"
                   style={{
                     backgroundColor: bg,
-                    borderWidth: isSelected ? 2 : isToday ? 1 : 0,
-                    borderColor: "#2F45C8",
+                    borderWidth: isSelected ? 1.5 : isToday ? 1 : 0,
+                    borderColor: isSelected ? blue : muted,
                   }}
                 >
                   <Text
-                    className="font-sans-semibold text-[11px]"
-                    style={{ color: hasData ? (value > 0 ? GREEN : RED) : ink }}
+                    className="font-sans-medium text-[12px]"
+                    style={{ color: ink }}
                   >
                     {day}
                   </Text>
                   {hasData ? (
-                    <Text className="font-mono-medium text-[8px]" style={{ color: value > 0 ? GREEN : RED }}>
+                    <Text className="font-sans-medium text-[8.5px]" style={{ color: value > 0 ? GREEN : RED, fontVariant: ["tabular-nums"] }}>
                       {formatCompactRupiah(value)}
                     </Text>
                   ) : null}
@@ -94,12 +95,12 @@ export function ExpenseCalendar({ yearMonth, dailyTotals, selectedDate, onSelect
       ))}
       <View className="mt-3 flex-row items-center justify-center gap-4">
         <View className="flex-row items-center gap-1.5">
-          <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: hexWithAlpha(GREEN, 0.6) }} />
-          <Text className="font-sans text-[10px] text-saldio-muted dark:text-saldio-dark-muted">Surplus</Text>
+          <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: hexWithAlpha(GREEN, 0.3) }} />
+          <Text className="font-sans text-[11px] text-saldio-muted dark:text-saldio-dark-muted">Surplus</Text>
         </View>
         <View className="flex-row items-center gap-1.5">
-          <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: hexWithAlpha(RED, 0.6) }} />
-          <Text className="font-sans text-[10px] text-saldio-muted dark:text-saldio-dark-muted">Defisit</Text>
+          <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: hexWithAlpha(RED, 0.3) }} />
+          <Text className="font-sans text-[11px] text-saldio-muted dark:text-saldio-dark-muted">Defisit</Text>
         </View>
       </View>
     </View>

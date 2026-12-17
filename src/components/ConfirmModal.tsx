@@ -1,8 +1,6 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDarkColor } from "../lib/darkColors";
 
 interface ConfirmState {
   visible: boolean;
@@ -92,7 +90,6 @@ function ConfirmModal({
   onCancel: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const dangerIconColor = useDarkColor("red");
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -101,30 +98,22 @@ function ConfirmModal({
         onPress={onCancel}
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
       >
-        <Pressable className="w-full rounded-3xl bg-white dark:bg-saldio-dark-card p-6" onPress={() => {}}>
-          <View className="items-center">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-saldio-red-bg dark:bg-saldio-dark-red-bg">
-              <Ionicons name="warning" size={28} color={dangerIconColor} />
-            </View>
-          </View>
+        <Pressable className="w-full max-w-[360px] rounded-2xl bg-white p-5 dark:bg-saldio-dark-card" onPress={() => {}}>
+          <Text className="font-sans-semibold text-[17px] text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
+          <Text className="mt-2 font-sans text-[14px] leading-5 text-saldio-soft dark:text-saldio-dark-soft">{message}</Text>
 
-          <Text className="mt-5 text-center font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">{title}</Text>
-          <Text className="mt-2 text-center font-sans text-sm leading-5 text-saldio-muted dark:text-saldio-dark-muted">
-            {message}
-          </Text>
-
-          <View className="mt-6 gap-3">
-            <Pressable
-              onPress={onConfirm}
-              className="h-[52px] items-center justify-center rounded-full bg-saldio-red dark:bg-saldio-dark-red active:opacity-80"
-            >
-              <Text className="font-sans-semibold text-base text-white">{confirmLabel}</Text>
-            </Pressable>
+          <View className="mt-6 flex-row gap-3">
             <Pressable
               onPress={onCancel}
-              className="h-[52px] items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-80"
+              className="h-11 flex-1 items-center justify-center rounded-[10px] border border-saldio-border active:opacity-80 dark:border-saldio-dark-border"
             >
-              <Text className="font-sans-semibold text-base text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
+              <Text className="font-sans-semibold text-[15px] text-saldio-soft dark:text-saldio-dark-soft">Batal</Text>
+            </Pressable>
+            <Pressable
+              onPress={onConfirm}
+              className="h-11 flex-1 items-center justify-center rounded-[10px] bg-saldio-red active:opacity-80 dark:bg-saldio-dark-red"
+            >
+              <Text className="font-sans-semibold text-[15px] text-white dark:text-saldio-dark-bg">{confirmLabel}</Text>
             </Pressable>
           </View>
         </Pressable>
