@@ -251,3 +251,46 @@ describe("netWorthTrend", () => {
     }
   });
 });
+
+/* ── netWorthTrend breakdown & monthsOfHistory ─────────────── */
+import { monthsOfHistory } from "../balances";
+
+describe("netWorthTrend breakdown", () => {
+  const data: AppData = {
+    wallets: [{ ...bankWallet, createdAt: "2026-05-03" }],
+    transactions: [
+      { id: "a", walletId: "w1", date: "2026-06-10", type: "income", amount: 500_000, source: "manual" },
+      { id: "b", walletId: "w1", date: "2026-07-02", type: "expense", amount: 200_000, source: "manual" },
+    ],
+    goldPriceLog: [],
+  };
+
+  it("returns end-of-month liquid, gold and total", () => {
+    const t = netWorthTrend(data, 3, new Date(2026, 6, 15));
+    expect(t.map((p) => p.yearMonth)).toEqual(["2026-05", "2026-06", "2026-07"]);
+    expect(t.map((p) => p.liquid)).toEqual([1_000_000, 1_500_000, 1_300_000]);
+    expect(t.every((p) => p.gold === 0 && p.value === p.liquid)).toBe(true);
+  });
+
+  it("counts months back to the oldest wallet or transaction", () => {
+    expect(monthsOfHistory(data, new Date(2026, 6, 15))).toBe(3);
+    expect(monthsOfHistory({ wallets: [], transactions: [], goldPriceLog: [] }, new Date(2026, 6, 15))).toBe(2);
+  });
+});
+
+describe("netWorthTrend gold valuation", () => {
+  it("values grams held at month-end with that month's price", () => {
+    const now = new Date(2026, 7, 15); // Agustus 2026
+    const [jun, jul, aug] = netWorthTrend(baseData, 3, now);
+    // Juni: 10 g awal, belum ada harga ≤ Juni → pakai harga tercatat paling awal
+    expect(jun.gold).toBe(10 * 1_500_000);
+    // Juli: 10 + 5 − 2 = 13 g × harga terakhir di Juli (1,55 jt)
+    expect(jul.gold).toBe(13 * 1_550_000);
+    expect(aug.gold).toBe(13 * 1_550_000);
+  });
+
+  it("latest point equals the current net worth", () => {
+    const trend = netWorthTrend(baseData, 3, new Date(2026, 7, 15));
+    expect(trend[trend.length - 1].value).toBe(netWorth(baseData));
+  });
+});

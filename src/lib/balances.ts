@@ -122,43 +122,68 @@ export function groupByDay(transactions: Transaction[]): DayGroup<Transaction>[]
     });
 }
 
-/** Riwayat nilai kekayaan bersih per akhir bulan, n bulan terakhir. */
-export function netWorthTrend(data: AppData, months = 6): Array<{ yearMonth: string; value: number }> {
-  const now = new Date();
-  const result: Array<{ yearMonth: string; value: number }> = [];
+export interface NetWorthPoint {
+  yearMonth: string;
+  /** Bank + tunai di akhir bulan. */
+  liquid: number;
+  /** Nilai emas di akhir bulan. */
+  gold: number;
+  /** liquid + gold */
+  value: number;
+}
+
+/** Riwayat nilai kekayaan bersih per akhir bulan, n bulan terakhir (termasuk bulan ini). */
+export function netWorthTrend(data: AppData, months = 6, now: Date = new Date()): NetWorthPoint[] {
+  const result: NetWorthPoint[] = [];
   for (let i = months - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const ym = toYearMonth(toISODate(d));
-    result.push({ yearMonth: ym, value: netWorthUpTo(data, ym) });
+    const { liquid, gold } = netWorthUpTo(data, ym);
+    result.push({ yearMonth: ym, liquid, gold, value: liquid + gold });
   }
   return result;
 }
 
-function netWorthUpTo(data: AppData, yearMonth: string): number {
+/**
+ * Jumlah bulan dari data tertua (transaksi atau dompet) sampai bulan ini,
+ * termasuk keduanya — untuk pilihan "Semua" di grafik tren. Minimal 2.
+ */
+export function monthsOfHistory(data: AppData, now: Date = new Date()): number {
+  let earliest = toYearMonth(toISODate(now));
+  for (const t of data.transactions) if (t.date && t.date.slice(0, 7) < earliest) earliest = t.date.slice(0, 7);
+  for (const w of data.wallets) if (w.createdAt && w.createdAt.slice(0, 7) < earliest) earliest = w.createdAt.slice(0, 7);
+  const [y, m] = earliest.split("-").map(Number);
+  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m) + 1;
+  return Math.max(2, months);
+}
+
+/** Harga emas terakhir yang tercatat sampai `isoDate`; bila belum ada, harga tercatat paling awal. */
+function goldPriceAt(data: AppData, isoDate: string): number {
+  let best: { date: string; pricePerGram: number } | null = null;
+  let earliest: { date: string; pricePerGram: number } | null = null;
+  for (const p of data.goldPriceLog) {
+    if (p.date <= isoDate && (!best || p.date > best.date)) best = p;
+    if (!earliest || p.date < earliest.date) earliest = p;
+  }
+  return (best ?? earliest)?.pricePerGram ?? 0;
+}
+
+function netWorthUpTo(data: AppData, yearMonth: string): { liquid: number; gold: number } {
   const cutoff = `${yearMonth}-99`;
-  let total = 0;
+  let liquid = 0;
+  let gold = 0;
   for (const w of data.wallets) {
     if (!isIncludedInTotal(w)) continue;
     if (w.type === "gold") {
+      // Gram yang dimiliki di akhir bulan × harga emas yang berlaku saat itu,
+      // supaya titik bulan berjalan sama dengan nilai emas di kartu atas.
       let grams = w.totalGrams ?? 0;
-      let gramValue = 0;
       for (const t of data.transactions) {
         if (t.walletId !== w.id || t.date > cutoff) continue;
-        if (t.type === "buy_gold") {
-          grams += t.grams ?? 0;
-          const priceAtTx = data.goldPriceLog
-            .filter((p) => p.date <= t.date)
-            .sort((a, b) => b.date.localeCompare(a.date))[0];
-          gramValue += (t.grams ?? 0) * (priceAtTx?.pricePerGram ?? 0);
-        } else if (t.type === "sell_gold") {
-          grams -= t.grams ?? 0;
-          const priceAtTx = data.goldPriceLog
-            .filter((p) => p.date <= t.date)
-            .sort((a, b) => b.date.localeCompare(a.date))[0];
-          gramValue -= (t.grams ?? 0) * (priceAtTx?.pricePerGram ?? 0);
-        }
+        if (t.type === "buy_gold") grams += t.grams ?? 0;
+        else if (t.type === "sell_gold") grams -= t.grams ?? 0;
       }
-      total += gramValue;
+      gold += grams * goldPriceAt(data, cutoff);
     } else {
       let balance = w.initialBalance ?? 0;
       for (const t of data.transactions) {
@@ -166,8 +191,8 @@ function netWorthUpTo(data: AppData, yearMonth: string): number {
         if (t.type === "income") balance += t.amount ?? 0;
         else if (t.type === "expense") balance -= t.amount ?? 0;
       }
-      total += balance;
+      liquid += balance;
     }
   }
-  return total;
+  return { liquid, gold };
 }

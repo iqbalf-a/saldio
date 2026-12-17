@@ -255,3 +255,29 @@ describe("PARSER_LABELS", () => {
     expect(PARSER_LABELS.super_bank).toBe("Super Bank");
   });
 });
+
+/* ── Regression: same amount on different dates ── */
+describe("same amount on different dates", () => {
+  it("Mandiri: uses a date that shares the numbered row, not the previous date", () => {
+    const lines = [
+      "e-Statement",
+      "01 Jul 2026",
+      "6 QRIS Kopi -3.500,00 17.594.645,00",
+      // Tanggal & nomor urut ter-ekstrak sebaris
+      "7 05 Jul 2026 QRIS Kopi -3.500,00 17.591.145,00",
+    ];
+    const tx = parseMandiri(lines);
+    expect(tx.map((t) => [t.date, t.amount, t.description])).toEqual([
+      ["2026-07-01", 3500, "QRIS Kopi"],
+      ["2026-07-05", 3500, "QRIS Kopi"],
+    ]);
+  });
+
+  it("Bank Jago: keeps both rows with their own dates", () => {
+    const tx = parseBankJago([
+      "01 Jul 2026 Kopi QRIS Payment -3.500 100.000,00",
+      "05 Jul 2026 Kopi QRIS Payment -3.500 96.500,00",
+    ]);
+    expect(tx.map((t) => t.date)).toEqual(["2026-07-01", "2026-07-05"]);
+  });
+});

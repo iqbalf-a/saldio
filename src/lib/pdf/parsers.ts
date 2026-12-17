@@ -150,8 +150,25 @@ export function parseMandiri(lines: string[]): ParsedTransaction[] {
     }
 
     const rm = line.match(rowRe);
-    if (rm && currentDate) {
-      const inline = rm[1].trim();
+    if (rm) {
+      let inline = rm[1].trim();
+      // Tanggal bisa menempel di baris bernomor ("7 05 Jul 2026 ke X ...")
+      // bila keduanya sebaris di PDF. Pakai tanggal itu, jangan tanggal
+      // transaksi sebelumnya — kalau tidak, transaksi tgl 5 tercatat tgl 1
+      // dan tampak kembar dengan transaksi tgl 1 bernominal sama.
+      const inlineDate = inline.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})\b\s*(.*)$/);
+      if (inlineDate) {
+        const month = monthFromToken(inlineDate[2]);
+        const day = parseInt(inlineDate[1], 10);
+        if (month && day >= 1 && day <= 31) {
+          currentDate = isoDate(parseInt(inlineDate[3], 10), month, day);
+          inline = inlineDate[4].trim();
+        }
+      }
+      if (!currentDate) {
+        if (fragmentOk(line)) preDate = line;
+        continue;
+      }
       const description =
         [...pending, inline].filter(Boolean).join(" ").replace(/\s{2,}/g, " ").trim() ||
         "Transaksi";
