@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useToast } from "../components/Toast";
 import type { Transaction } from "../lib/types";
 import { useAppData } from "./AppDataContext";
+import { hapticDelete } from "../lib/haptics";
 
 /**
  * Hapus transaksi langsung (tanpa dialog konfirmasi), lalu tampilkan toast
@@ -20,6 +21,7 @@ export function useDeleteWithUndo(): (ids: string[]) => void {
       });
       if (removed.length === 0) return;
       deleteTransactions(ids);
+      hapticDelete();
       toast({
         message: removed.length === 1 ? "Transaksi dihapus" : `${removed.length} transaksi dihapus`,
         icon: "trash",

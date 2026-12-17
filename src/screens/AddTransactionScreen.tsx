@@ -6,6 +6,7 @@ import { DatePickerField } from "../components/DatePickerField";
 import { ReceiptPicker } from "../components/ReceiptPicker";
 import { WalletBadge } from "../components/WalletBadge";
 import { useToast } from "../components/Toast";
+import { hapticSuccess } from "../lib/haptics";
 import { CATEGORIES, allCategories } from "../lib/categories";
 import { toISODate } from "../lib/format";
 import type { TransactionType } from "../lib/types";
@@ -128,6 +129,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
       addTransaction(txData);
       toast({ message: `Tersimpan di ${wallet.name}`, icon: "checkmark-circle" });
     }
+    hapticSuccess();
     navigation.goBack();
   };
 

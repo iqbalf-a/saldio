@@ -12,6 +12,7 @@ import { ActionMenu } from "../components/ActionMenu";
 import { TxListRow } from "../components/TxListRow";
 import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
 import { TOAST_CLEARANCE, useToastVisible } from "../components/Toast";
+import { hapticLongPress } from "../lib/haptics";
 import { toISODate } from "../lib/format";
 import { formatGrams, formatRupiah } from "../lib/format";
 import {
@@ -187,7 +188,10 @@ export function HomeScreen() {
                 <View key={w.id}>
                   <Pressable
                     onPress={() => navigation.navigate("WalletDetail", { walletId: w.id })}
-                    onLongPress={() => setWalletMenuId(w.id)}
+                    onLongPress={() => {
+                      hapticLongPress();
+                      setWalletMenuId(w.id);
+                    }}
                     className="flex-row items-center gap-3 px-4 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
                   >
                     <WalletBadge name={w.name} template={w.template} type={w.type} size={40} />

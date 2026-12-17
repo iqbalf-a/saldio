@@ -8,6 +8,7 @@ import { formatSignedGrams, formatSignedRupiah } from "../lib/format";
 import { useDarkColor } from "../lib/darkColors";
 import type { Transaction } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
+import { hapticLongPress } from "../lib/haptics";
 
 function SourceChip({ source }: { source: Transaction["source"] }) {
   if (source === "manual") {
@@ -75,7 +76,14 @@ export function TxListRow({
   return (
     <Pressable
       onPress={selectMode ? onToggleSelect : onEdit}
-      onLongPress={selectMode ? undefined : () => setMenuOpen(true)}
+      onLongPress={
+        selectMode
+          ? undefined
+          : () => {
+              hapticLongPress();
+              setMenuOpen(true);
+            }
+      }
       delayLongPress={350}
       accessibilityHint={selectMode ? undefined : "Ketuk untuk edit, tekan lama untuk opsi lain"}
       accessibilityState={selectMode ? { checked: selected } : undefined}
