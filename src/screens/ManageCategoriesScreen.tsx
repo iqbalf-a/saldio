@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
+import { ListGroup } from "../components/ListGroup";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
 import { allCategories, CATEGORIES } from "../lib/categories";
@@ -186,9 +187,9 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
 
       {/* Daftar kategori bawaan */}
       <Text className="mb-2 font-sans-semibold text-xs uppercase text-saldio-muted dark:text-saldio-dark-muted">Bawaan</Text>
-      <View className="mb-4 gap-2">
+      <ListGroup inset={51} className="mb-4">
         {CATEGORIES.map((cat) => (
-          <View key={cat.key} className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-3">
+          <View key={cat.key} className="flex-row items-center gap-3 px-3 py-2.5">
             <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: cat.background }}>
               <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={18} color={cat.color} />
             </View>
@@ -196,18 +197,18 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
             <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Bawaan</Text>
           </View>
         ))}
-      </View>
+      </ListGroup>
 
       {/* Daftar kategori kustom */}
       {customList.length > 0 && (
         <>
           <Text className="mb-2 font-sans-semibold text-xs uppercase text-saldio-muted dark:text-saldio-dark-muted">Kustom</Text>
-          <View className="gap-2">
+          <ListGroup inset={51}>
             {customList.map((cat) => {
               const matched = all.find((c) => c.key === cat.key);
               if (!matched) return null;
               return (
-                <View key={cat.key} className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-3">
+                <View key={cat.key} className="flex-row items-center gap-3 px-3 py-2.5">
                   <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: matched.background }}>
                     <Ionicons name={matched.icon as keyof typeof Ionicons.glyphMap} size={18} color={matched.color} />
                   </View>
@@ -227,7 +228,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
                 </View>
               );
             })}
-          </View>
+          </ListGroup>
         </>
       )}
     </Screen>

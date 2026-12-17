@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
+import { ListGroup } from "../components/ListGroup";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
 import { useConfirm } from "../components/ConfirmModal";
@@ -243,7 +244,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
 
       {/* Daftar transaksi berulang */}
       {recurring.length > 0 && (
-        <View className="gap-2">
+        <View>
           {!isFormOpen && (
             <Pressable
               onPress={startAdd}
@@ -253,13 +254,14 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               <Text className="font-sans-semibold text-sm text-saldio-blue dark:text-saldio-dark-blue">Tambah Baru</Text>
             </Pressable>
           )}
+          <ListGroup>
           {recurring.map((r) => {
             const cat = cats.find((c) => c.key === r.category);
             const wallet = data.wallets?.find((w: Wallet) => w.id === r.walletId);
             return (
               <View
                 key={r.id}
-                className={`rounded-2xl bg-white dark:bg-saldio-surface p-3 ${!r.active ? "opacity-50" : ""}`}
+                className={`px-3 py-2.5 ${!r.active ? "opacity-50" : ""}`}
               >
                 <View className="flex-row items-center gap-3">
                   <View
@@ -309,6 +311,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               </View>
             );
           })}
+          </ListGroup>
         </View>
       )}
     </Screen>

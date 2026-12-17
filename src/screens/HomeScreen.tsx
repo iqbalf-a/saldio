@@ -5,6 +5,7 @@ import { useNavigation, type CompositeNavigationProp } from "@react-navigation/n
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
+import { ListGroup } from "../components/ListGroup";
 import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
 import { ActionMenu } from "../components/ActionMenu";
@@ -133,7 +134,7 @@ export function HomeScreen() {
             onAction={() => navigation.navigate("AddWallet")}
           />
         ) : (
-          <View className="gap-3.5">
+          <ListGroup inset={64} style={CARD_SHADOW}>
             {data.wallets.map((w, idx) => {
               const isGold = w.type === "gold";
               return (
@@ -141,12 +142,7 @@ export function HomeScreen() {
                   <Pressable
                     onPress={() => navigation.navigate("WalletDetail", { walletId: w.id })}
                     onLongPress={() => setWalletMenuId(w.id)}
-                    style={CARD_SHADOW}
-                    className={`flex-row items-center gap-3 rounded-[20px] p-4 active:opacity-80 ${
-                      isGold
-                        ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg"
-                        : "bg-white dark:bg-saldio-dark-card"
-                    }`}
+                    className="flex-row items-center gap-3 px-4 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
                   >
                     <WalletBadge name={w.name} template={w.template} type={w.type} size={40} />
                     <View className="flex-1">
@@ -203,7 +199,7 @@ export function HomeScreen() {
                 </View>
               );
             })}
-          </View>
+          </ListGroup>
         )}
       </CollapsingHeaderScreen>
 

@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { Screen } from "../components/Screen";
 import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
+import { ListGroup } from "../components/ListGroup";
 import { WalletBadge } from "../components/WalletBadge";
 import { DonutChart } from "../components/charts/DonutChart";
 import { NetWorthTrendCard } from "../components/NetWorthTrendCard";
@@ -316,7 +317,7 @@ export function AssetsScreen() {
       <FinancialInsights data={data} />
 
       {/* Daftar dompet ringkas */}
-      <View className="mt-4 gap-3">
+      <ListGroup inset={64} className="mt-4">
         {composition.map((c) => (
           <Pressable
             key={c.wallet.id}
@@ -326,7 +327,7 @@ export function AssetsScreen() {
                 params: { walletId: c.wallet.id },
               })
             }
-            className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-dark-card p-4 active:opacity-80"
+            className="flex-row items-center gap-3 px-4 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
           >
             <WalletBadge
               name={c.wallet.name}
@@ -343,7 +344,7 @@ export function AssetsScreen() {
             <Ionicons name="chevron-forward" size={16} color="#8892A6" />
           </Pressable>
         ))}
-      </View>
+      </ListGroup>
     </CollapsingHeaderScreen>
   );
 }

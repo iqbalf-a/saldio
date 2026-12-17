@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { Screen } from "../components/Screen";
+import { ListGroup } from "../components/ListGroup";
 import { useConfirm } from "../components/ConfirmModal";
 import { useTheme } from "../components/ThemeProvider";
 import { useAppData } from "../state/AppDataContext";
@@ -292,21 +293,10 @@ export function ProfileScreen() {
 
 /** Kelompok menu: label kecil + satu kartu berisi baris-baris dengan garis pemisah. */
 function MenuGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  const rows = React.Children.toArray(children).flatMap((c) =>
-    React.isValidElement(c) && c.type === React.Fragment
-      ? React.Children.toArray((c.props as { children?: React.ReactNode }).children)
-      : [c]
-  );
   return (
     <View className="mt-5">
       <Text className="mb-1.5 ml-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">{title}</Text>
-      <View className="overflow-hidden rounded-2xl bg-white dark:bg-saldio-surface">
-        {rows.map((row, i) => (
-          <View key={i} className={i > 0 ? "border-t border-saldio-border dark:border-saldio-dark-border" : ""}>
-            {row}
-          </View>
-        ))}
-      </View>
+      <ListGroup inset={42}>{children}</ListGroup>
     </View>
   );
 }
