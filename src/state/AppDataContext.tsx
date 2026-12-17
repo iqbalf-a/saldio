@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState, AppStateStatus } from "react-native";
 import { downloadFromDrive, DriveAuthError, uploadToDrive } from "../lib/drive";
 import { newId } from "../lib/ids";
+import { advanceDue, recordBill, recurringExpense, undoBill } from "../lib/recurring";
 import { toISODate } from "../lib/format";
 import { loadData, loadLastSyncTimestamp, saveData, saveLastSyncTimestamp } from "../lib/storage";
 import type {
@@ -31,7 +32,7 @@ interface AppDataState {
   manualSync: () => Promise<void>;
   addWallet: (wallet: Omit<Wallet, "id" | "createdAt">) => Wallet;
   updateWallet: (id: string, wallet: Partial<Wallet>) => void;
-  addTransaction: (tx: Omit<Transaction, "id">) => void;
+  addTransaction: (tx: Omit<Transaction, "id">) => string;
   addTransactions: (txs: Array<Omit<Transaction, "id">>) => void;
   updateTransaction: (id: string, tx: Partial<Transaction>) => void;
   deleteTransaction: (id: string) => void;
@@ -53,6 +54,7 @@ interface AppDataState {
   removeRecurring: (id: string) => void;
   /** Generate transaksi dari recurring yang sudah jatuh tempo. Return jumlah yang dibuat. */
   generateDueRecurring: () => number;
+  recordRecurring: (bill: RecurringTransaction) => () => void;
   setCategoryBudget: (categoryKey: string, limit: number) => void;
   removeCategoryBudget: (categoryKey: string) => void;
   resetAll: () => void;
@@ -294,10 +296,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addTransaction = useCallback(
     (tx: Omit<Transaction, "id">) => {
+      const id = newId("t");
       persist((prev) => ({
         ...prev,
-        transactions: [...prev.transactions, { ...tx, id: newId("t") }],
+        transactions: [...prev.transactions, { ...tx, id }],
       }));
+      return id;
     },
     [persist]
   );
@@ -513,21 +517,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [persist]
   );
 
-  /** Format tanggal lokal YYYY-MM-DD (bukan UTC). */
-  /** Majukan due date sesuai frekuensi, handle month-end drift. */
-  function advanceDue(current: string, freq: RecurringTransaction["frequency"]): string {
-    const [y, m, d] = current.split("-").map(Number);
-    if (freq === "weekly") {
-      return toISODate(new Date(y, m - 1, d + 7));
-    } else if (freq === "monthly") {
-      // Clamp ke hari terakhir bulan tujuan (Jan 31 → Feb 28; setelah ter-clamp,
-      // hari jangkar tidak dikembalikan — jadwal lanjut di tanggal 28).
-      const targetDay = Math.min(d, new Date(y, m + 1, 0).getDate());
-      return toISODate(new Date(y, m, targetDay));
-    } else {
-      return toISODate(new Date(y + 1, m - 1, d));
-    }
-  }
+  const recordRecurring = useCallback(
+    (bill: RecurringTransaction) => {
+      const id = newId("tx");
+      const today = toISODate(new Date());
+      persist((prev) => recordBill(prev, bill, today, id));
+      return () => persist((prev) => undoBill(prev, bill, id));
+    },
+    [persist]
+  );
 
   const generateDueRecurring = useCallback((): number => {
     const today = toISODate(new Date());
@@ -542,16 +540,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       let due = r.nextDue;
       let safety = 0;
       while (due <= today && safety < 366) {
-        newTxs.push({
-          id: newId("tx"),
-          walletId: r.walletId,
-          date: due,
-          type: "expense",
-          amount: r.amount,
-          category: r.category,
-          note: r.title,
-          source: "manual",
-        });
+        newTxs.push(recurringExpense(r, due, newId("tx")));
         due = advanceDue(due, r.frequency);
         safety++;
       }
@@ -698,13 +687,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       updateRecurring,
       removeRecurring,
       generateDueRecurring,
+      recordRecurring,
       setCategoryBudget,
       removeCategoryBudget,
       resetAll,
       clearLocalData,
       replaceAll,
     }),
-    [data, loading, lastSyncTimestamp, authError, clearAuthError, syncError, manualSync, conflictRemote, resolveConflict, addWallet, updateWallet, addTransaction, addTransactions, updateTransaction, deleteTransaction, deleteTransactionsBySource, deleteTransactionsByBatch, deleteTransactions, restoreTransactions, addGoldPrice, deleteGoldPrice, deleteWallet, moveWallet, addCustomCategory, updateCustomCategory, removeCustomCategory, addRecurring, updateRecurring, removeRecurring, generateDueRecurring, setCategoryBudget, removeCategoryBudget, resetAll, clearLocalData, replaceAll]
+    [data, loading, lastSyncTimestamp, authError, clearAuthError, syncError, manualSync, conflictRemote, resolveConflict, addWallet, updateWallet, addTransaction, addTransactions, updateTransaction, deleteTransaction, deleteTransactionsBySource, deleteTransactionsByBatch, deleteTransactions, restoreTransactions, addGoldPrice, deleteGoldPrice, deleteWallet, moveWallet, addCustomCategory, updateCustomCategory, removeCustomCategory, addRecurring, updateRecurring, removeRecurring, generateDueRecurring, recordRecurring, setCategoryBudget, removeCategoryBudget, resetAll, clearLocalData, replaceAll]
   );
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

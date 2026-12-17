@@ -16,6 +16,7 @@ import { TOAST_CLEARANCE, useToast, useToastVisible } from "../components/Toast"
 import { formatCompactRupiah, formatMonthLabel, formatRupiah, toISODate } from "../lib/format";
 import { netWorth } from "../lib/balances";
 import { categoryLabel } from "../lib/categories";
+import { upcomingBills } from "../lib/recurring";
 import { categorySpendForMonth } from "../lib/reports";
 import { walletSupportsPdfImport } from "../lib/templates";
 import { useDarkColor } from "../lib/darkColors";
@@ -56,7 +57,7 @@ function QuickAction({ icon, label, onPress }: { icon: string; label: string; on
 
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { data, authError } = useAppData();
+  const { data, authError, recordRecurring } = useAppData();
   const deleteWithUndo = useDeleteWithUndo();
   const toast = useToast();
   const toastVisible = useToastVisible();
@@ -64,6 +65,7 @@ export function HomeScreen() {
   const [hidden, setHidden] = useState(false);
   const [pdfMenuOpen, setPdfMenuOpen] = useState(false);
   const soft = useDarkColor("soft");
+  const blue = useDarkColor("blue");
   const { isDark } = useTheme();
 
   const total = netWorth(data);
@@ -71,7 +73,9 @@ export function HomeScreen() {
 
   // Ringkasan bulan berjalan, supaya kondisi bulan ini terlihat tanpa pindah tab.
   const today = new Date();
-  const month = toISODate(today).slice(0, 7);
+  const todayISO = toISODate(today);
+  const bills = upcomingBills(data, todayISO);
+  const month = todayISO.slice(0, 7);
   const monthName = formatMonthLabel(month).split(" ")[0];
   const monthSummary = useMemo(() => {
     let inn = 0;
@@ -87,11 +91,17 @@ export function HomeScreen() {
       }
     }
     const byCat = categorySpendForMonth(data.transactions, month);
-    const spentOf = (key: string) => byCat.find((c) => c.categoryKey === key)?.amount ?? 0;
-    const budgets = data.categoryBudgets ?? [];
+    const spentByCategory = new Map(byCat.map((c) => [c.categoryKey, c.amount]));
+    const budgets = (data.categoryBudgets ?? []).map((budget) => ({
+      ...budget,
+      spent: spentByCategory.get(budget.categoryKey) ?? 0,
+    }));
     const budgetLimit = budgets.reduce((sum, b) => sum + b.limit, 0);
-    const budgetSpent = budgets.reduce((sum, b) => sum + spentOf(b.categoryKey), 0);
-    return { inn, out, byCat, countByCat, budgetLimit, budgetLeft: budgetLimit - budgetSpent };
+    const budgetSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+    const alerts = budgets
+      .filter(({ spent, limit }) => limit > 0 && spent > limit * 0.8)
+      .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
+    return { inn, out, byCat, countByCat, alerts, budgetLimit, budgetLeft: budgetLimit - budgetSpent };
   }, [data.transactions, data.categoryBudgets, month]);
 
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
@@ -244,6 +254,64 @@ export function HomeScreen() {
             )}
           </View>
         </View>
+
+        {bills.length > 0 || monthSummary.alerts.length > 0 ? (
+          <>
+            <Band className="mt-4" />
+            <SectionHeader title="Pengingat" />
+            <ListGroup flush inset={67}>
+              {bills.map(({ bill, days }) => (
+                <View key={bill.id} className="flex-row items-center gap-3 px-5 py-3">
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-saldio-sky dark:bg-saldio-dark-sky">
+                    <Ionicons name="calendar-outline" size={19} color={blue} />
+                  </View>
+                  <View className="flex-1">
+                    <Text numberOfLines={1} className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                      {bill.title}
+                    </Text>
+                    <Text style={TABULAR} className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                      Jatuh tempo {days === 0 ? "hari ini" : days === 1 ? "besok" : `${days} hari lagi`} · {mask(formatRupiah(bill.amount))}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Catat ${bill.title}`}
+                    hitSlop={6}
+                    onPress={() => {
+                      const undo = recordRecurring(bill);
+                      toast({ message: `${bill.title} tercatat`, icon: "checkmark-circle", actionLabel: "Batalkan", onAction: undo });
+                    }}
+                    className="rounded-full bg-saldio-sky px-3.5 py-2 active:opacity-70 dark:bg-saldio-dark-sky"
+                  >
+                    <Text className="font-sans-semibold text-[13px] text-saldio-blue dark:text-saldio-dark-blue">Catat</Text>
+                  </Pressable>
+                </View>
+              ))}
+              {monthSummary.alerts.map(({ categoryKey, spent, limit }) => (
+                <Pressable
+                  key={categoryKey}
+                  accessibilityRole="button"
+                  onPress={() => navigation.navigate("Budget")}
+                  className="flex-row items-center gap-3 px-5 py-3 active:opacity-70"
+                >
+                  <CategoryIcon category={categoryKey} size={36} />
+                  <View className="flex-1">
+                    <Text numberOfLines={1} className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                      Budget {categoryLabel(categoryKey, data.customCategories)}
+                    </Text>
+                    <Text style={TABULAR} className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                      {spent > limit ? `Melebihi batas ${mask(formatRupiah(spent - limit))}` : `Sisa ${mask(formatRupiah(limit - spent))}`}
+                    </Text>
+                  </View>
+                  <Text style={TABULAR} className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                    {Math.round((spent / limit) * 100)}%
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={soft} />
+                </Pressable>
+              ))}
+            </ListGroup>
+          </>
+        ) : null}
 
         {/* Pengeluaran per kategori bulan ini */}
         {topCats.length > 0 ? (

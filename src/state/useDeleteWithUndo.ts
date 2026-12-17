@@ -6,7 +6,7 @@ import { hapticDelete } from "../lib/haptics";
 
 /**
  * Hapus transaksi langsung (tanpa dialog konfirmasi), lalu tampilkan toast
- * "Transaksi dihapus · Urungkan" yang mengembalikannya ke posisi semula.
+ * "Transaksi dihapus · Batalkan" yang mengembalikannya ke posisi semula.
  */
 export function useDeleteWithUndo(): (ids: string[]) => void {
   const { data, deleteTransactions, restoreTransactions } = useAppData();
@@ -25,7 +25,7 @@ export function useDeleteWithUndo(): (ids: string[]) => void {
       toast({
         message: removed.length === 1 ? "Transaksi dihapus" : `${removed.length} transaksi dihapus`,
         icon: "trash",
-        actionLabel: "Urungkan",
+        actionLabel: "Batalkan",
         onAction: () => restoreTransactions(removed),
       });
     },

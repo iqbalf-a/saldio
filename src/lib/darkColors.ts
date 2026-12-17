@@ -33,7 +33,7 @@ const LIGHT: Record<ColorToken, string> = {
   bg: "#F4F5F7",
   card: "#FFFFFF",
   ink: "#15171C",
-  muted: "#7D828C",
+  muted: "#686E79",
   soft: "#5C616B",
   border: "#EBECEF",
   sky: "#EDF0FC",
