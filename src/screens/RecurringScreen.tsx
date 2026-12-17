@@ -295,12 +295,14 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
                       </Text>
                     </Pressable>
                     <Pressable
+                      hitSlop={8}
                       onPress={() => startEdit(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >
                       <Ionicons name="pencil" size={12} color="#64748B" />
                     </Pressable>
                     <Pressable
+                      hitSlop={8}
                       onPress={() => handleDelete(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >

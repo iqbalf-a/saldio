@@ -62,6 +62,8 @@ export function ScreenHeader({ title, leading, right, onBack }: HeaderProps) {
   return (
     <View className="mb-4 flex-row items-center gap-3">
       <Pressable
+        hitSlop={6}
+        accessibilityLabel="Kembali"
         onPress={onBack ?? (() => navigation.goBack())}
         style={CARD_SHADOW}
         className="h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card active:opacity-70"

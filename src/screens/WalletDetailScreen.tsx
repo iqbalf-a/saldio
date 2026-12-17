@@ -113,6 +113,7 @@ function WalletTxRow({
       {!selectMode ? (
         <>
           <Pressable
+            hitSlop={8}
             onPress={() => setMenuOpen(true)}
             className="h-8 w-8 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
           >

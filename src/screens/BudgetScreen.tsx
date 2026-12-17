@@ -211,6 +211,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
                 )}
                 <View className="flex-row gap-1.5">
                   <Pressable
+                    hitSlop={8}
                     onPress={() => startSet(cat.key)}
                     className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
                   >
@@ -220,6 +221,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
                   </Pressable>
                   {budget && (
                     <Pressable
+                      hitSlop={8}
                       onPress={() => removeCategoryBudget(cat.key)}
                       className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
                     >

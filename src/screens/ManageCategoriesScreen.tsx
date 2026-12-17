@@ -214,12 +214,14 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
                   </View>
                   <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{matched.label}</Text>
                   <Pressable
+                    hitSlop={8}
                     onPress={() => startEdit(matched)}
                     className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                   >
                     <Ionicons name="pencil" size={14} color={isDark ? "#94A3B8" : "#64748B"} />
                   </Pressable>
                   <Pressable
+                    hitSlop={8}
                     onPress={() => handleDelete(matched)}
                     className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                   >

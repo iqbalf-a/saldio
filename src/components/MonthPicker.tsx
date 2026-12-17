@@ -22,6 +22,7 @@ export function MonthPicker({ value, options, onChange }: Props) {
   return (
     <>
       <Pressable
+        hitSlop={6}
         onPress={() => setOpen(true)}
         className="flex-row items-center gap-1 rounded-full bg-white dark:bg-saldio-dark-card px-4 py-2 active:opacity-70"
       >
