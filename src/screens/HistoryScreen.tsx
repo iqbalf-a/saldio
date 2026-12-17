@@ -5,6 +5,7 @@ import { Screen } from "../components/Screen";
 import { MonthPicker } from "../components/MonthPicker";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { ActionMenu } from "../components/ActionMenu";
+import { ListGroup } from "../components/ListGroup";
 import { ExpenseCalendar } from "../components/charts/ExpenseCalendar";
 import { formatDayLabel, formatRupiah, formatSignedGrams, formatSignedRupiah } from "../lib/format";
 import { badgeForWallet } from "../lib/templates";
@@ -68,8 +69,14 @@ function HistoryTxRow({
     : isIncome ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red";
 
   return (
-    <View className="flex-row items-center gap-3 py-3">
-      <CategoryIcon category={category} size={40} />
+    <Pressable
+      onPress={onEdit}
+      onLongPress={() => setMenuOpen(true)}
+      delayLongPress={350}
+      accessibilityHint="Ketuk untuk edit, tekan lama untuk opsi lain"
+      className="flex-row items-center gap-3 px-3 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
+    >
+      <CategoryIcon category={category} size={36} />
       <View className="flex-1">
         <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
           {tx.note || label}
@@ -88,12 +95,6 @@ function HistoryTxRow({
         </View>
       </View>
       <Text className={`font-mono-semibold text-[12px] ${amountColor}`}>{amountText}</Text>
-      <Pressable
-        onPress={() => setMenuOpen(true)}
-        className="h-8 w-8 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border active:opacity-70"
-      >
-        <Ionicons name="ellipsis-horizontal" size={16} color={muted} />
-      </Pressable>
       <ActionMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -117,7 +118,7 @@ function HistoryTxRow({
           },
         ]}
       />
-    </View>
+    </Pressable>
   );
 }
 
@@ -127,6 +128,7 @@ export function HistoryScreen({ navigation }: Nav) {
   const confirm = useConfirm();
   const [walletFilter, setWalletFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const muted = useDarkColor("muted");
@@ -192,67 +194,112 @@ export function HistoryScreen({ navigation }: Nav) {
     data.wallets.map((w) => ({ id: w.id, label: w.name.split(" ")[0] }))
   );
 
-  return (
-    <Screen
-      padded={false}
-      header={
-        <View className="px-5">
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Riwayat Transaksi</Text>
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
-                className="h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-saldio-dark-card active:opacity-70"
-              >
-                <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={17} color={muted} />
-              </Pressable>
-              <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
-            </View>
-          </View>
-        </View>
-      }
-    >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4 grow-0 pl-5">
-        <View className="flex-row gap-2 pr-5">
-          {filters.map((f) => (
-            <Pressable
-              key={f.id}
-              onPress={() => setWalletFilter(f.id)}
-              className={`rounded-full px-4 py-2 ${
-                walletFilter === f.id ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "bg-white dark:bg-saldio-dark-card"
-              }`}
-            >
-              <Text
-                className={`font-sans-semibold text-sm ${
-                  walletFilter === f.id ? "text-white" : "text-saldio-soft dark:text-saldio-dark-soft"
-                }`}
-              >
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
+  const renderRow = (t: Transaction) => {
+    const wallet = data.wallets.find((w) => w.id === t.walletId);
+    const badge = wallet ? badgeForWallet(wallet.name, wallet.template, isDark) : null;
+    const isGoldWallet = wallet?.type === "gold";
+    return (
+      <HistoryTxRow
+        key={t.id}
+        tx={t}
+        walletTag={walletFilter === "all" ? (isGoldWallet ? "Em" : badge?.initials) : undefined}
+        walletTagColor={isGoldWallet ? "#B08415" : badge?.color}
+        onEdit={() =>
+          navigation.navigate("Beranda", {
+            screen: "AddTransaction",
+            params: { walletId: t.walletId, transactionId: t.id },
+          })
+        }
+        onDelete={() =>
+          confirm({
+            title: "Hapus transaksi?",
+            message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
+            confirmLabel: "Hapus",
+            onConfirm: () => deleteTransaction(t.id),
+          })
+        }
+      />
+    );
+  };
 
-      <View className="px-5">
-        <View className="mb-4 flex-row items-center gap-2 rounded-2xl bg-white dark:bg-saldio-dark-card px-4 py-3">
-          <Ionicons name="search" size={18} color={muted} />
+  const closeSearch = () => {
+    setSearch("");
+    setSearchOpen(false);
+  };
+
+  const header = (
+    <View className="px-5">
+      <View className="mb-3 flex-row items-center justify-between">
+        <Text className="font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Riwayat</Text>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+            hitSlop={6}
+            accessibilityLabel="Cari transaksi"
+            className={`h-9 w-9 items-center justify-center rounded-full active:opacity-70 ${
+              searchOpen || search ? "bg-saldio-sky dark:bg-saldio-dark-sky" : "bg-white dark:bg-saldio-dark-card"
+            }`}
+          >
+            <Ionicons name="search" size={17} color={searchOpen || search ? "#3D51E0" : muted} />
+          </Pressable>
+          <Pressable
+            onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
+            hitSlop={6}
+            accessibilityLabel={viewMode === "list" ? "Tampilan kalender" : "Tampilan daftar"}
+            className="h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-saldio-dark-card active:opacity-70"
+          >
+            <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={17} color={muted} />
+          </Pressable>
+          <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
+        </View>
+      </View>
+      {searchOpen ? (
+        <View className="mb-3 flex-row items-center gap-2 rounded-xl bg-white dark:bg-saldio-dark-card px-3 py-2">
+          <Ionicons name="search" size={16} color={muted} />
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Cari transaksi..."
+            autoFocus
+            placeholder="Cari catatan, kategori, nominal…"
             placeholderTextColor={muted}
             className="flex-1 font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
           />
-          {search.length > 0 ? (
-            <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color={muted} />
-            </Pressable>
-          ) : null}
+          <Pressable onPress={closeSearch} hitSlop={8} accessibilityLabel="Tutup pencarian">
+            <Ionicons name="close-circle" size={18} color={muted} />
+          </Pressable>
         </View>
-      </View>
+      ) : null}
+    </View>
+  );
 
-      {viewMode === "calendar" ? (
+  const chips = (
+    <ScrollView key="chips" horizontal showsHorizontalScrollIndicator={false} className="mb-2 grow-0 pl-5">
+      <View className="flex-row gap-1.5 pr-5">
+        {filters.map((f) => (
+          <Pressable
+            key={f.id}
+            onPress={() => setWalletFilter(f.id)}
+            className={`rounded-full px-3 py-1.5 ${
+              walletFilter === f.id ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "bg-white dark:bg-saldio-dark-card"
+            }`}
+          >
+            <Text
+              className={`font-sans-semibold text-xs ${
+                walletFilter === f.id ? "text-white" : "text-saldio-soft dark:text-saldio-dark-soft"
+              }`}
+            >
+              {f.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
+  );
+
+  if (viewMode === "calendar") {
+    return (
+      <Screen padded={false} header={header}>
+        {chips}
         <View className="px-5">
           <ExpenseCalendar
             yearMonth={activeMonth}
@@ -275,119 +322,71 @@ export function HistoryScreen({ navigation }: Nav) {
                 </Text>
               </View>
             ) : (
-              <View className="rounded-2xl bg-white dark:bg-saldio-dark-card px-4">
-                {selectedDayItems.map((t) => {
-                  const wallet = data.wallets.find((w) => w.id === t.walletId);
-                  const badge = wallet ? badgeForWallet(wallet.name, wallet.template, isDark) : null;
-                  const isGoldWallet = wallet?.type === "gold";
-                  return (
-                    <HistoryTxRow
-                      key={t.id}
-                      tx={t}
-                      walletTag={walletFilter === "all" ? (isGoldWallet ? "Em" : badge?.initials) : undefined}
-                      walletTagColor={isGoldWallet ? "#B08415" : badge?.color}
-                      onEdit={() =>
-                        navigation.navigate("Beranda", {
-                          screen: "AddTransaction",
-                          params: { walletId: t.walletId, transactionId: t.id },
-                        })
-                      }
-                      onDelete={() =>
-                        confirm({
-                          title: "Hapus transaksi?",
-                          message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
-                          confirmLabel: "Hapus",
-                          onConfirm: () => deleteTransaction(t.id),
-                        })
-                      }
-                    />
-                  );
-                })}
-              </View>
+              <ListGroup inset={56}>{selectedDayItems.map(renderRow)}</ListGroup>
             )}
           </View>
         </View>
-      ) : (
-        <View className="px-5">
-          <View className="mb-4 flex-row gap-3">
-            <View className="flex-1 rounded-2xl bg-white dark:bg-saldio-dark-card p-4">
-              <View className="flex-row items-center gap-1">
-                <Ionicons name="arrow-down" size={13} color="#16A34A" />
-                <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Pemasukan</Text>
-              </View>
-              <Text className="mt-1 font-mono-semibold text-sm text-saldio-green dark:text-saldio-dark-green">
-                {formatRupiah(inflow)}
-              </Text>
-            </View>
-            <View className="flex-1 rounded-2xl bg-white dark:bg-saldio-dark-card p-4">
-              <View className="flex-row items-center gap-1">
-                <Ionicons name="arrow-up" size={13} color="#E23B3B" />
-                <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Pengeluaran</Text>
-              </View>
-              <Text className="mt-1 font-mono-semibold text-sm text-saldio-red dark:text-saldio-dark-red">
-                {formatRupiah(outflow)}
-              </Text>
-            </View>
-          </View>
+      </Screen>
+    );
+  }
 
-          {groups.length === 0 ? (
-            <View className="items-center rounded-2xl bg-white dark:bg-saldio-dark-card px-6 py-9">
-              <Ionicons name="receipt" size={26} color={muted} />
-              <Text className="mt-4 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-                Belum ada transaksi di bulan ini.
-              </Text>
-            </View>
-          ) : (
-            <View className="rounded-2xl bg-white dark:bg-saldio-dark-card px-4">
-              {groups.map((g) => (
-                <View key={g.date}>
-                  <View className="flex-row items-center justify-between border-b border-saldio-border dark:border-saldio-dark-border py-3">
-                    <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">
-                      {formatDayLabel(g.date)}
-                    </Text>
-                    <Text
-                      className={`font-mono-semibold text-xs ${
-                        g.subtotal >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
-                      }`}
-                    >
-                      {formatSignedRupiah(g.subtotal)}
-                    </Text>
-                  </View>
-                  {g.items.map((t) => {
-                    const wallet = data.wallets.find((w) => w.id === t.walletId);
-                    const badge = wallet ? badgeForWallet(wallet.name, wallet.template, isDark) : null;
-                    const isGoldWallet = wallet?.type === "gold";
-                    return (
-                      <HistoryTxRow
-                        key={t.id}
-                        tx={t}
-                        walletTag={
-                          walletFilter === "all"
-                            ? isGoldWallet ? "Em" : badge?.initials
-                            : undefined
-                        }
-                        walletTagColor={isGoldWallet ? "#B08415" : badge?.color}
-                        onEdit={() => navigation.navigate("Beranda", {
-                          screen: "AddTransaction",
-                          params: { walletId: t.walletId, transactionId: t.id },
-                        })}
-                        onDelete={() =>
-                          confirm({
-                            title: "Hapus transaksi?",
-                            message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
-                            confirmLabel: "Hapus",
-                            onConfirm: () => deleteTransaction(t.id),
-                          })
-                        }
-                      />
-                    );
-                  })}
-                </View>
-              ))}
-            </View>
-          )}
+  // Anak langsung ScrollView: [chips, ringkasan, (label tanggal, kartu hari)…].
+  // Label tanggal menempel di atas saat di-scroll (stickyHeaderIndices).
+  const summary = (
+    <View key="summary" className="mb-1 flex-row items-center gap-3 px-6">
+      <View className="flex-row items-center gap-1">
+        <Ionicons name="arrow-down" size={12} color="#16A34A" />
+        <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Masuk</Text>
+        <Text className="font-mono-semibold text-xs text-saldio-green dark:text-saldio-dark-green">{formatRupiah(inflow)}</Text>
+      </View>
+      <View className="flex-row items-center gap-1">
+        <Ionicons name="arrow-up" size={12} color="#E23B3B" />
+        <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Keluar</Text>
+        <Text className="font-mono-semibold text-xs text-saldio-red dark:text-saldio-dark-red">{formatRupiah(outflow)}</Text>
+      </View>
+    </View>
+  );
+
+  const items: React.ReactElement[] = [chips, summary];
+  const sticky: number[] = [];
+  if (groups.length === 0) {
+    items.push(
+      <View key="empty" className="mx-5 mt-2 items-center rounded-2xl bg-white dark:bg-saldio-dark-card px-6 py-9">
+        <Ionicons name="receipt" size={26} color={muted} />
+        <Text className="mt-4 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
+          {search ? "Tidak ada transaksi yang cocok." : "Belum ada transaksi di bulan ini."}
+        </Text>
+      </View>
+    );
+  } else {
+    for (const g of groups) {
+      sticky.push(items.length);
+      items.push(
+        <View
+          key={`h_${g.date}`}
+          className="flex-row items-center justify-between bg-saldio-bg dark:bg-saldio-dark-bg px-6 pb-1.5 pt-3"
+        >
+          <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">{formatDayLabel(g.date)}</Text>
+          <Text
+            className={`font-mono-semibold text-xs ${
+              g.subtotal >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
+            }`}
+          >
+            {formatSignedRupiah(g.subtotal)}
+          </Text>
         </View>
-      )}
+      );
+      items.push(
+        <View key={`g_${g.date}`} className="px-5">
+          <ListGroup inset={56}>{g.items.map(renderRow)}</ListGroup>
+        </View>
+      );
+    }
+  }
+
+  return (
+    <Screen padded={false} header={header} stickyHeaderIndices={sticky}>
+      {items}
     </Screen>
   );
 }

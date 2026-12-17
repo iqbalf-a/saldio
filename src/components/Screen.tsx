@@ -13,10 +13,14 @@ interface ScreenProps {
   padded?: boolean;
   /** Judul/header yang tetap di atas — tidak ikut scroll. */
   header?: React.ReactNode;
+  /** Indeks anak langsung yang menempel di atas saat di-scroll (mis. label tanggal). */
+  stickyHeaderIndices?: number[];
+  /** Ruang kosong di bawah konten (mis. agar tidak tertutup tombol +). */
+  bottomInset?: number;
 }
 
 /** Wrapper layar: latar saldio-bg + safe area top. */
-export function Screen({ children, scroll = true, padded = true, header }: ScreenProps) {
+export function Screen({ children, scroll = true, padded = true, header, stickyHeaderIndices, bottomInset = 24 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const pad = padded ? "px-5" : "";
   const fixedHeader = header ? <View className={`${pad} pb-1`}>{header}</View> : null;
@@ -33,7 +37,8 @@ export function Screen({ children, scroll = true, padded = true, header }: Scree
       {fixedHeader}
       <ScrollView
         className={`flex-1 ${pad}`}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: bottomInset }}
+        stickyHeaderIndices={stickyHeaderIndices}
         showsVerticalScrollIndicator={false}
       >
         {children}
