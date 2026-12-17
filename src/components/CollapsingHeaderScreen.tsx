@@ -14,6 +14,8 @@ interface Props {
   /** Bagian kartu hero yang terlipat saat layar di-scroll (rincian). */
   heroBottom: React.ReactNode;
   children: React.ReactNode;
+  /** Ruang kosong di bawah konten (mis. agar baris terakhir tidak tertutup tombol +). */
+  bottomInset?: number;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * rincian kartu hero terlipat sehingga kartu jadi pendek dan konten
  * di bawahnya mendapat ruang lebih.
  */
-export function CollapsingHeaderScreen({ title, heroColors, heroTop, heroBottom, children }: Props) {
+export function CollapsingHeaderScreen({ title, heroColors, heroTop, heroBottom, children, bottomInset = 24 }: Props) {
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
   const offset = useRef(0);
@@ -59,7 +61,7 @@ export function CollapsingHeaderScreen({ title, heroColors, heroTop, heroBottom,
       <Animated.ScrollView
         // className tidak diterapkan ke Animated.ScrollView, jadi jarak pakai style (px-5 = 17px).
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: headerHeight + 16, paddingBottom: 24, paddingHorizontal: 17 }}
+        contentContainerStyle={{ paddingTop: headerHeight + 16, paddingBottom: bottomInset, paddingHorizontal: 17 }}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

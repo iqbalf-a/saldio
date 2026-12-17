@@ -90,6 +90,8 @@ export function HomeScreen() {
           </View>
         }
         heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
+        // Tombol + melayang setinggi ±72px dari bawah: beri ruang agar baris terakhir tetap terlihat.
+        bottomInset={88}
         heroTop={
           <>
             <View className="flex-row items-center justify-between">
