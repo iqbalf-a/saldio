@@ -20,6 +20,7 @@ import {
 import { AuthProvider } from "./src/state/AuthContext";
 import { AppDataProvider, useAppData } from "./src/state/AppDataContext";
 import { ConfirmProvider, useConfirm } from "./src/components/ConfirmModal";
+import { ToastProvider } from "./src/components/Toast";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { Ionicons } from "@expo/vector-icons";
 import { isPinEnabled, isPinVerified, getCachedEncryptionKey } from "./src/lib/pin";
@@ -188,6 +189,7 @@ export default function App() {
       <AuthProvider>
         <AppDataProvider>
           <ConfirmProvider>
+            <ToastProvider>
             <PinGate>
               <AuthErrorHandler />
               <ConflictResolver />
@@ -197,6 +199,7 @@ export default function App() {
                 <RootNavigator />
               </NavigationContainer>
             </PinGate>
+            </ToastProvider>
           </ConfirmProvider>
         </AppDataProvider>
       </AuthProvider>

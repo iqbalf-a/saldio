@@ -10,8 +10,8 @@ import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
 import { ActionMenu } from "../components/ActionMenu";
 import { TxListRow } from "../components/TxListRow";
-import { useConfirm } from "../components/ConfirmModal";
-import { categoryLabel } from "../lib/categories";
+import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
+import { TOAST_CLEARANCE, useToastVisible } from "../components/Toast";
 import { toISODate } from "../lib/format";
 import { formatGrams, formatRupiah } from "../lib/format";
 import {
@@ -54,8 +54,9 @@ const GRADIENT_DARK = ["#131B54", "#2A3BAA"] as const;
 
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { data, moveWallet, authError, deleteTransaction } = useAppData();
-  const confirm = useConfirm();
+  const { data, moveWallet, authError } = useAppData();
+  const deleteWithUndo = useDeleteWithUndo();
+  const toastVisible = useToastVisible();
   const { profile } = useAuth();
   const [hidden, setHidden] = useState(false);
   const [walletMenuId, setWalletMenuId] = useState<string | null>(null);
@@ -305,14 +306,7 @@ export function HomeScreen() {
                         walletTagColor={w?.type === "gold" ? "#B08415" : badge?.color}
                         hideAmount={hidden}
                         onEdit={() => navigation.navigate("AddTransaction", { walletId: t.walletId, transactionId: t.id })}
-                        onDelete={() =>
-                          confirm({
-                            title: "Hapus transaksi?",
-                            message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
-                            confirmLabel: "Hapus",
-                            onConfirm: () => deleteTransaction(t.id),
-                          })
-                        }
+                        onDelete={() => deleteWithUndo([t.id])}
                       />
                     );
                   })}
@@ -328,7 +322,8 @@ export function HomeScreen() {
         <Pressable
           accessibilityLabel="Catat transaksi"
           onPress={() => navigation.navigate("AddTransaction", {})}
-          className="absolute bottom-6 right-5 h-[52px] w-[52px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85"
+          style={{ bottom: 20 + (toastVisible ? TOAST_CLEARANCE : 0) }}
+          className="absolute right-5 h-[52px] w-[52px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85"
         >
           <Ionicons name="add" size={26} color="white" />
         </Pressable>

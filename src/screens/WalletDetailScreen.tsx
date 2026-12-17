@@ -6,6 +6,7 @@ import { Screen, ScreenHeader } from "../components/Screen";
 import { ActionMenu } from "../components/ActionMenu";
 import { ListGroup } from "../components/ListGroup";
 import { TxListRow } from "../components/TxListRow";
+import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
 import { WalletBadge } from "../components/WalletBadge";
 import { MonthPicker } from "../components/MonthPicker";
 import { EmptyState } from "../components/EmptyState";
@@ -14,7 +15,6 @@ import { formatDayLabel, formatRupiah, formatSignedRupiah } from "../lib/format"
 import { groupByDay, walletBalance } from "../lib/balances";
 import { availableMonths, walletFeed } from "../lib/walletFeed";
 import { walletSupportsPdfImport } from "../lib/templates";
-import { categoryLabel } from "../lib/categories";
 import { useConfirm } from "../components/ConfirmModal";
 import { useTheme } from "../components/ThemeProvider";
 import { CARD_SHADOW, HERO_SHADOW } from "../lib/ui";
@@ -58,7 +58,8 @@ function ActionButton({
 const DEFAULT_COLLAPSED_TOP = 260;
 
 export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"WalletDetail">) {
-  const { data, deleteWallet, deleteTransaction, deleteTransactions } = useAppData();
+  const { data, deleteWallet } = useAppData();
+  const deleteWithUndo = useDeleteWithUndo();
   const { isDark } = useTheme();
   const confirm = useConfirm();
   const wallet = data.wallets.find((w) => w.id === route.params.walletId);
@@ -134,10 +135,10 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
     if (count === 0) return;
     confirm({
       title: `Hapus ${count} transaksi?`,
-      message: "Transaksi yang dipilih akan dihapus permanen dan tidak bisa dikembalikan. Cocok untuk membersihkan hasil impor PDF yang salah.",
+      message: "Transaksi yang dipilih akan dihapus. Cocok untuk membersihkan hasil impor PDF yang salah — masih bisa diurungkan sesaat setelahnya.",
       confirmLabel: "Hapus",
       onConfirm: () => {
-        deleteTransactions([...selectedIds]);
+        deleteWithUndo([...selectedIds]);
         exitSelectMode();
       },
     });
@@ -362,14 +363,7 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                         },
                       },
                     ]}
-                    onDelete={() =>
-                      confirm({
-                        title: "Hapus transaksi?",
-                        message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
-                        confirmLabel: "Hapus",
-                        onConfirm: () => deleteTransaction(t.id),
-                      })
-                    }
+                    onDelete={() => deleteWithUndo([t.id])}
                   />
                 ))}
               </ListGroup>

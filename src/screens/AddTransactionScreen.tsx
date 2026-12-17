@@ -5,6 +5,7 @@ import { PrimaryButton } from "../components/PrimaryButton";
 import { DatePickerField } from "../components/DatePickerField";
 import { ReceiptPicker } from "../components/ReceiptPicker";
 import { WalletBadge } from "../components/WalletBadge";
+import { useToast } from "../components/Toast";
 import { CATEGORIES, allCategories } from "../lib/categories";
 import { toISODate } from "../lib/format";
 import type { TransactionType } from "../lib/types";
@@ -62,6 +63,7 @@ function TypeToggle({
 export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"AddTransaction">) {
   const { data, addTransaction, updateTransaction } = useAppData();
   const { isDark } = useTheme();
+  const toast = useToast();
   const isEdit = !!route.params?.transactionId;
   const existingTx = isEdit ? data.transactions.find((t) => t.id === route.params.transactionId) : null;
   const wallets = data.wallets;
@@ -121,8 +123,10 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
         };
     if (isEdit && existingTx) {
       updateTransaction(existingTx.id, txData);
+      toast({ message: "Perubahan tersimpan", icon: "checkmark-circle" });
     } else {
       addTransaction(txData);
+      toast({ message: `Tersimpan di ${wallet.name}`, icon: "checkmark-circle" });
     }
     navigation.goBack();
   };

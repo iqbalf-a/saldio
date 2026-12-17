@@ -5,6 +5,7 @@ import { Screen } from "../components/Screen";
 import { MonthPicker } from "../components/MonthPicker";
 import { ListGroup } from "../components/ListGroup";
 import { TxListRow } from "../components/TxListRow";
+import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
 import { ExpenseCalendar } from "../components/charts/ExpenseCalendar";
 import { formatDayLabel, formatRupiah, formatSignedRupiah } from "../lib/format";
 import { badgeForWallet } from "../lib/templates";
@@ -13,7 +14,6 @@ import { groupByDay } from "../lib/balances";
 import { dailyNetChange } from "../lib/reports";
 import type { Transaction } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
-import { useConfirm } from "../components/ConfirmModal";
 import { useDarkColor } from "../lib/darkColors";
 import { useTheme } from "../components/ThemeProvider";
 import type { MainTabsParamList } from "../navigation/types";
@@ -24,8 +24,8 @@ type Nav = BottomTabScreenProps<MainTabsParamList, "Riwayat">;
 
 export function HistoryScreen({ navigation }: Nav) {
   const { isDark } = useTheme();
-  const { data, deleteTransaction } = useAppData();
-  const confirm = useConfirm();
+  const { data } = useAppData();
+  const deleteWithUndo = useDeleteWithUndo();
   const [walletFilter, setWalletFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -110,14 +110,7 @@ export function HistoryScreen({ navigation }: Nav) {
             params: { walletId: t.walletId, transactionId: t.id },
           })
         }
-        onDelete={() =>
-          confirm({
-            title: "Hapus transaksi?",
-            message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
-            confirmLabel: "Hapus",
-            onConfirm: () => deleteTransaction(t.id),
-          })
-        }
+        onDelete={() => deleteWithUndo([t.id])}
       />
     );
   };
