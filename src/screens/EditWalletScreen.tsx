@@ -72,11 +72,11 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
           {wallet.type === "gold" ? (
             <Ionicons name="server" size={18} color="#B08415" />
           ) : wallet.template === "custom" ? (
-            <Ionicons name="pencil" size={18} color="#64748B" />
+            <Ionicons name="pencil" size={18} color="#5C616B" />
           ) : (
             <Text
               className="font-sans-bold text-base"
-              style={{ color: TEMPLATE_BADGES[wallet.template]?.color ?? "#64748B" }}
+              style={{ color: TEMPLATE_BADGES[wallet.template]?.color ?? "#5C616B" }}
             >
               {TEMPLATE_BADGES[wallet.template]?.initials ?? "Ku"}
             </Text>
@@ -96,7 +96,7 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
           value={name}
           onChangeText={setName}
           placeholder="Nama dompet"
-          placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
           className="font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
         />
       </View>
@@ -114,7 +114,7 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
             onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
             placeholder="0"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
             className="mt-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
           />
         ) : (
@@ -125,7 +125,7 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
               onChangeText={(v) => setBalanceInput(formatRupiahInput(v))}
               placeholder="0"
               keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               className="mt-0 flex-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>

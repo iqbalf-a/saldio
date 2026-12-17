@@ -11,19 +11,19 @@
   /* Transition animasi saat berubah theme */
   transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 
-  --saldio-bg: #F1F4F9;
+  --saldio-bg: #F4F5F7;
   --saldio-card: #FFFFFF;
-  --saldio-ink: #101736;
-  --saldio-muted: #8A94A6;
-  --saldio-soft: #64748B;
-  --saldio-border: #E6EAF2;
-  --saldio-sky: #EAEFFB;
-  --saldio-blue: #3D51E0;
-  --saldio-navy: #1E2A78;
-  --saldio-red: #E23B3B;
+  --saldio-ink: #15171C;
+  --saldio-muted: #7D828C;
+  --saldio-soft: #5C616B;
+  --saldio-border: #EBECEF;
+  --saldio-sky: #EDF0FC;
+  --saldio-blue: #2F45C8;
+  --saldio-navy: #2433A0;
+  --saldio-red: #D23B2F;
   --saldio-red-bg: #FDECEC;
-  --saldio-green: #16A34A;
-  --saldio-green-bg: #E7F6EC;
+  --saldio-green: #0E8A4E;
+  --saldio-green-bg: #E6F4EC;
   --saldio-gold: #B08415;
   --saldio-gold-deep: #8A6A10;
   --saldio-gold-bg: #FBF3DC;
@@ -32,26 +32,26 @@
   --shadow-hero: 0px 12px 28px rgba(30, 42, 120, 0.28);
 
   /* Gradient hero card */
-  --gradient-hero-from: #1E2A78;
-  --gradient-hero-to: #3D51E0;
+  --gradient-hero-from: #2433A0;
+  --gradient-hero-to: #2F45C8;
 }
 
 .dark {
   /* Transisi juga berlaku untuk transisi masuk-keluar dark mode */
   transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 
-  --saldio-bg: #0F1123;
-  --saldio-card: #181E36;
-  --saldio-ink: #E8ECF4;
-  --saldio-muted: #8892A6;
-  --saldio-soft: #6B7589;
-  --saldio-border: #1E2540;
-  --saldio-sky: #1C2541;
-  --saldio-blue: #5B6FE8;
-  --saldio-navy: #0F1B5E;
-  --saldio-red: #F06060;
+  --saldio-bg: #0B0C0D;
+  --saldio-card: #131416;
+  --saldio-ink: #EEEFF1;
+  --saldio-muted: #8A8F98;
+  --saldio-soft: #B4B8BF;
+  --saldio-border: #24262A;
+  --saldio-sky: #1C2036;
+  --saldio-blue: #8A9BFF;
+  --saldio-navy: #1C2036;
+  --saldio-red: #F06A5E;
   --saldio-red-bg: #3D1515;
-  --saldio-green: #3DCE7E;
+  --saldio-green: #2FBF77;
   --saldio-green-bg: #1A3D2A;
   --saldio-gold: #D4A843;
   --saldio-gold-deep: #B8923E;
@@ -61,7 +61,7 @@
   --shadow-hero: 0px 12px 28px rgba(0, 0, 0, 0.5);
 
   /* Gradient hero card — lebih redup di dark mode */
-  --gradient-hero-from: #0F1B5E;
+  --gradient-hero-from: #1C2036;
   --gradient-hero-to: #2A3FAF;
 }
 

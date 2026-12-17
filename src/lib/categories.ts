@@ -14,11 +14,11 @@ export const CATEGORIES: Category[] = [
   { key: "Transportasi", label: "Transportasi", icon: "bicycle", color: "#2F6BFF", background: "#E8F0FE" },
   { key: "Belanja", label: "Belanja", icon: "basket", color: "#8B5CF6", background: "#F1EAFE" },
   { key: "Tagihan", label: "Tagihan", icon: "flash", color: "#D9A400", background: "#FEF6DC" },
-  { key: "Hiburan", label: "Hiburan", icon: "film", color: "#E23B3B", background: "#FDE8E8" },
-  { key: "Gaji", label: "Gaji", icon: "briefcase", color: "#16A34A", background: "#E7F6EC" },
-  { key: "Transfer", label: "Transfer", icon: "swap-horizontal", color: "#3D51E0", background: "#EAEFFB" },
+  { key: "Hiburan", label: "Hiburan", icon: "film", color: "#D23B2F", background: "#FDE8E8" },
+  { key: "Gaji", label: "Gaji", icon: "briefcase", color: "#0E8A4E", background: "#E6F4EC" },
+  { key: "Transfer", label: "Transfer", icon: "swap-horizontal", color: "#2F45C8", background: "#EDF0FC" },
   { key: "Emas", label: "Emas", icon: "server", color: "#B08415", background: "#FBF3DC" },
-  { key: "Lainnya", label: "Lainnya", icon: "apps", color: "#64748B", background: "#EDF1F7" },
+  { key: "Lainnya", label: "Lainnya", icon: "apps", color: "#5C616B", background: "#EDF1F7" },
 ];
 
 /** Gabungan kategori bawaan + kategori kustom. */

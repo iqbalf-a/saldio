@@ -55,9 +55,9 @@ function StageRow({ label, state }: { label: string; state: "done" | "active" | 
   return (
     <View className="flex-row items-center gap-2.5 py-1.5">
       {state === "done" ? (
-        <Ionicons name="checkmark-circle" size={18} color="#16A34A" />
+        <Ionicons name="checkmark-circle" size={18} color="#0E8A4E" />
       ) : state === "active" ? (
-        <ActivityIndicator size={16} color="#3D51E0" />
+        <ActivityIndicator size={16} color="#2F45C8" />
       ) : (
         <View className="h-[18px] w-[18px] rounded-full border-2 border-saldio-border dark:border-saldio-dark-border" />
       )}
@@ -231,7 +231,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
                 Parser mutasi {parserLabel} akan digunakan
               </Text>
             </View>
-            <Ionicons name="checkmark-circle" size={22} color="#16A34A" />
+            <Ionicons name="checkmark-circle" size={22} color="#0E8A4E" />
           </View>
 
           <Pressable
@@ -239,7 +239,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
             className="mt-4 items-center rounded-3xl border-2 border-dashed border-saldio-blue/40 bg-white dark:bg-saldio-surface px-6 py-10 active:opacity-80"
           >
             <View className="h-16 w-16 items-center justify-center rounded-2xl bg-saldio-sky dark:bg-saldio-dark-sky">
-              <Ionicons name={file ? "document-text" : "cloud-upload"} size={28} color="#3D51E0" />
+              <Ionicons name={file ? "document-text" : "cloud-upload"} size={28} color="#2F45C8" />
             </View>
             <Text className="mt-4 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink">
               {file ? file.name : "Pilih file PDF mutasi"}
@@ -266,7 +266,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
 
           {error ? (
             <View className="mt-4 flex-row items-start gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-4">
-              <Ionicons name="alert-circle" size={16} color="#E23B3B" />
+              <Ionicons name="alert-circle" size={16} color="#D23B2F" />
               <Text className="flex-1 font-sans text-xs leading-4 text-saldio-red dark:text-saldio-dark-red">{error}</Text>
             </View>
           ) : null}
@@ -274,14 +274,14 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
           {needPassword ? (
             <View className="mt-4 rounded-2xl bg-white dark:bg-saldio-surface px-4 py-3">
               <View className="flex-row items-center gap-1.5">
-                <Ionicons name="lock-closed" size={12} color="#3D51E0" />
+                <Ionicons name="lock-closed" size={12} color="#2F45C8" />
                 <Text className="font-sans text-xs text-saldio-blue">Password PDF</Text>
               </View>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Masukkan password dari bank"
-                placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+                placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
                 secureTextEntry
                 autoCapitalize="none"
                 className="mt-1 font-mono-medium text-base text-saldio-ink dark:text-saldio-dark-ink"
@@ -301,7 +301,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
           <StepBar step={2} />
           <View className="items-center py-16">
             <View className="h-24 w-24 items-center justify-center rounded-full bg-saldio-sky dark:bg-saldio-dark-sky">
-              <ActivityIndicator size="large" color="#3D51E0" />
+              <ActivityIndicator size="large" color="#2F45C8" />
             </View>
             <Text className="mt-6 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Membaca mutasi…</Text>
             <Text className="mt-2 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">{file?.name}</Text>
@@ -429,7 +429,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
           <StepBar step={4} />
           <View className="items-center pt-12">
             <View className="h-24 w-24 items-center justify-center rounded-full bg-saldio-green-bg dark:bg-saldio-dark-green-bg">
-              <Ionicons name="checkmark" size={44} color="#16A34A" />
+              <Ionicons name="checkmark" size={44} color="#0E8A4E" />
             </View>
             <Text className="mt-6 font-sans-bold text-2xl text-saldio-ink dark:text-saldio-dark-ink">
               {imported.count} transaksi diimpor

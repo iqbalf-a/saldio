@@ -202,7 +202,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
             onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
             placeholder="0,5"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
             className="font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
           />
         ) : (
@@ -213,7 +213,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
               onChangeText={(v) => setAmountInput(formatRupiahInput(v))}
               placeholder="0"
               keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               className="flex-1 font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>
@@ -251,7 +251,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
           value={note}
           onChangeText={setNote}
           placeholder={isGold ? "mis. Beli emas Pegadaian" : "mis. Makan siang warteg"}
-          placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
           className="font-sans text-base text-saldio-ink dark:text-saldio-dark-ink"
         />
       </View>

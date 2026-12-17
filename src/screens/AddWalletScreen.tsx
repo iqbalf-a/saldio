@@ -125,21 +125,21 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
           </>
         ) : selected === "custom" ? (
           <>
-            <Ionicons name="information-circle" size={14} color="#8A94A6" />
+            <Ionicons name="information-circle" size={14} color="#7D828C" />
             <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
               Nama bebas, transaksi dicatat manual.
             </Text>
           </>
         ) : template!.supportsPdfImport ? (
           <>
-            <Ionicons name="document-text" size={13} color="#16A34A" />
+            <Ionicons name="document-text" size={13} color="#0E8A4E" />
             <Text className="flex-1 font-sans text-xs text-saldio-green dark:text-saldio-dark-green">
               Mendukung impor mutasi PDF dari aplikasi {template!.label}.
             </Text>
           </>
         ) : (
           <>
-            <Ionicons name="information-circle" size={14} color="#8A94A6" />
+            <Ionicons name="information-circle" size={14} color="#7D828C" />
             <Text className="flex-1 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
               Transaksi dicatat manual.
             </Text>
@@ -155,7 +155,7 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
           value={name}
           onChangeText={setName}
           placeholder={placeholderName}
-          placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
           className="mt-1 font-sans-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
         />
       </View>
@@ -170,7 +170,7 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
             onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
             placeholder="0"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
             className="mt-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
           />
         ) : (
@@ -181,7 +181,7 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
               onChangeText={(v) => setBalanceInput(formatRupiahInput(v))}
               placeholder="0"
               keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               className="mt-0 flex-1 font-mono-semibold text-base text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>

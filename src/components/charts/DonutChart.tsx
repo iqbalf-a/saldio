@@ -58,7 +58,7 @@ export function DonutChart({ slices, size = 140, strokeWidth = 22, centerTop, ce
             cx={center}
             cy={center}
             r={radius}
-            stroke={isDark ? '#3A4566' : '#E6EAF2'}
+            stroke={isDark ? '#3A4566' : '#EBECEF'}
             strokeWidth={strokeWidth}
             fill="none"
           />

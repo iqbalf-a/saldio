@@ -14,7 +14,7 @@ export function RootNavigator() {
   if (restoring) return null;
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? "#0F1123" : "#F1F4F9" } }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? "#0B0C0D" : "#F4F5F7" } }}>
       {!profile ? (
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       ) : (

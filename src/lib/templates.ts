@@ -37,7 +37,7 @@ export const TEMPLATE_BADGES: Record<WalletTemplateKey, BadgeStyle> = {
   bca: { initials: "BC", color: "#2456C4", background: "#E3ECFA" },
   super_bank: { initials: "Sb", color: "#8B5CF6", background: "#F1EAFE" },
   neo_bank: { initials: "Nb", color: "#B08415", background: "#FBF3DC" },
-  custom: { initials: "Ku", color: "#64748B", background: "#EDF1F7" },
+  custom: { initials: "Ku", color: "#5C616B", background: "#EDF1F7" },
 };
 
 const TEMPLATE_BADGES_DARK: Record<WalletTemplateKey, BadgeStyle> = {

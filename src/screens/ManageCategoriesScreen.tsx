@@ -27,12 +27,12 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
     { color: "#2F6BFF", background: "#E8F0FE" },
     { color: "#8B5CF6", background: "#F1EAFE" },
     { color: "#D9A400", background: "#FEF6DC" },
-    { color: "#E23B3B", background: "#FDE8E8" },
-    { color: "#16A34A", background: "#E7F6EC" },
+    { color: "#D23B2F", background: "#FDE8E8" },
+    { color: "#0E8A4E", background: "#E6F4EC" },
     { color: "#0EA5E9", background: "#E6F6FE" },
     { color: "#EC4899", background: "#FDE8F3" },
     { color: "#F97316", background: "#FEE9D6" },
-    { color: isDark ? "#94A3B8" : "#64748B", background: isDark ? "#2A3456" : "#EDF1F7" },
+    { color: isDark ? "#94A3B8" : "#5C616B", background: isDark ? "#2A3456" : "#EDF1F7" },
   ];
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -124,7 +124,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
               value={name}
               onChangeText={setName}
               placeholder="mis. Kopi, Parkir, Langganan…"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
               autoFocus
             />
@@ -143,7 +143,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
                 <Ionicons
                   name={ic as keyof typeof Ionicons.glyphMap}
                   size={18}
-                  color={icon === ic ? "#fff" : isDark ? "#94A3B8" : "#64748B"}
+                  color={icon === ic ? "#fff" : isDark ? "#94A3B8" : "#5C616B"}
                 />
               </Pressable>
             ))}
@@ -218,14 +218,14 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
                     onPress={() => startEdit(matched)}
                     className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                   >
-                    <Ionicons name="pencil" size={14} color={isDark ? "#94A3B8" : "#64748B"} />
+                    <Ionicons name="pencil" size={14} color={isDark ? "#94A3B8" : "#5C616B"} />
                   </Pressable>
                   <Pressable
                     hitSlop={8}
                     onPress={() => handleDelete(matched)}
                     className="h-8 w-8 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                   >
-                    <Ionicons name="trash-outline" size={14} color="#E23B3B" />
+                    <Ionicons name="trash-outline" size={14} color="#D23B2F" />
                   </Pressable>
                 </View>
               );

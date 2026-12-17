@@ -288,7 +288,7 @@ export function BackupScreen({ navigation }: { navigation: any }) {
       {/* Export button */}
       <View className="mb-4 rounded-2xl bg-white dark:bg-saldio-surface p-5">
         <View className="mb-4 flex-row items-start gap-3 rounded-xl bg-saldio-green-bg dark:bg-saldio-dark-green-bg p-4">
-          <Ionicons name="cloud-upload-outline" size={20} color="#16A34A" />
+          <Ionicons name="cloud-upload-outline" size={20} color="#0E8A4E" />
           <Text className="flex-1 font-sans text-sm leading-5 text-saldio-green dark:text-saldio-dark-green">
             Export data ke file JSON untuk di-backup di perangkat atau komputer Anda.
           </Text>
@@ -304,7 +304,7 @@ export function BackupScreen({ navigation }: { navigation: any }) {
       {/* Import button */}
       <View className="mb-4 rounded-2xl bg-white dark:bg-saldio-surface p-5">
         <View className="mb-4 flex-row items-start gap-3 rounded-xl bg-saldio-sky dark:bg-saldio-dark-sky p-4">
-          <Ionicons name="cloud-download-outline" size={20} color="#3D51E0" />
+          <Ionicons name="cloud-download-outline" size={20} color="#2F45C8" />
           <Text className="flex-1 font-sans text-sm leading-5 text-saldio-blue">
             Import file backup JSON untuk mengembalikan data. Data saat ini akan diganti.
           </Text>
@@ -321,7 +321,7 @@ export function BackupScreen({ navigation }: { navigation: any }) {
       {/* Error message */}
       {error ? (
         <View className="mt-4 flex-row items-start gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-4">
-          <Ionicons name="alert-circle" size={16} color="#E23B3B" />
+          <Ionicons name="alert-circle" size={16} color="#D23B2F" />
           <Text className="flex-1 font-sans text-xs leading-4 text-saldio-red dark:text-saldio-dark-red">{error}</Text>
         </View>
       ) : null}

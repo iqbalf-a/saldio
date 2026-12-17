@@ -3,16 +3,37 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { categoryByKey } from "../lib/categories";
 import { useAppData } from "../state/AppDataContext";
+import { useDarkColor } from "../lib/darkColors";
 
-export function CategoryIcon({ category, size = 40 }: { category?: string; size?: number }) {
+/** Pakai varian ikon garis bila tersedia (lebih tenang daripada ikon penuh). */
+function outlineIcon(name: string): string {
+  const glyphs = (Ionicons as unknown as { glyphMap?: Record<string, number> }).glyphMap;
+  const outline = `${name}-outline`;
+  return glyphs && outline in glyphs ? outline : name;
+}
+
+/**
+ * Ikon kategori dalam lingkaran netral. `tinted` memakai warna kategori
+ * (untuk pemilih kategori, di mana warna membantu membedakan).
+ */
+export function CategoryIcon({
+  category,
+  size = 40,
+  tinted = false,
+}: {
+  category?: string;
+  size?: number;
+  tinted?: boolean;
+}) {
   const { data } = useAppData();
+  const soft = useDarkColor("soft");
   const cat = categoryByKey(category, data.customCategories);
   return (
     <View
-      className="items-center justify-center rounded-2xl"
-      style={{ width: size, height: size, backgroundColor: cat.background }}
+      className={`items-center justify-center rounded-full ${tinted ? "" : "bg-saldio-bg dark:bg-saldio-dark-bg"}`}
+      style={{ width: size, height: size, ...(tinted ? { backgroundColor: cat.background } : null) }}
     >
-      <Ionicons name={cat.icon as never} size={size * 0.45} color={cat.color} />
+      <Ionicons name={outlineIcon(cat.icon) as never} size={size * 0.46} color={tinted ? cat.color : soft} />
     </View>
   );
 }

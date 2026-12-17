@@ -4,18 +4,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../components/Screen";
 import { MonthPicker } from "../components/MonthPicker";
 import { ListGroup } from "../components/ListGroup";
+import { FilterChip, TABULAR } from "../components/Section";
 import { TxListRow } from "../components/TxListRow";
 import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
 import { ExpenseCalendar } from "../components/charts/ExpenseCalendar";
 import { formatDayLabel, formatRupiah, formatSignedRupiah } from "../lib/format";
-import { badgeForWallet } from "../lib/templates";
 import { availableMonths } from "../lib/walletFeed";
 import { groupByDay } from "../lib/balances";
 import { dailyNetChange } from "../lib/reports";
 import type { Transaction } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import { useDarkColor } from "../lib/darkColors";
-import { useTheme } from "../components/ThemeProvider";
 import type { MainTabsParamList } from "../navigation/types";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { categoryLabel } from "../lib/categories";
@@ -23,16 +22,14 @@ import { categoryLabel } from "../lib/categories";
 type Nav = BottomTabScreenProps<MainTabsParamList, "Riwayat">;
 
 export function HistoryScreen({ navigation }: Nav) {
-  const { isDark } = useTheme();
   const { data } = useAppData();
   const deleteWithUndo = useDeleteWithUndo();
   const [walletFilter, setWalletFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const muted = useDarkColor("muted");
-  const ink = useDarkColor("ink");
+  const soft = useDarkColor("soft");
 
   const allDates = useMemo(() => data.transactions, [data.transactions]);
   const months = useMemo(() => availableMonths(allDates), [allDates]);
@@ -90,20 +87,17 @@ export function HistoryScreen({ navigation }: Nav) {
     return { inflow: inn, outflow: out };
   }, [feed]);
 
-  const filters = [{ id: "all", label: "Semua" }].concat(
+  const filters = [{ id: "all", label: "Semua dompet" }].concat(
     data.wallets.map((w) => ({ id: w.id, label: w.name.split(" ")[0] }))
   );
 
   const renderRow = (t: Transaction) => {
     const wallet = data.wallets.find((w) => w.id === t.walletId);
-    const badge = wallet ? badgeForWallet(wallet.name, wallet.template, isDark) : null;
-    const isGoldWallet = wallet?.type === "gold";
     return (
       <TxListRow
         key={t.id}
         tx={t}
-        walletTag={walletFilter === "all" ? (isGoldWallet ? "Em" : badge?.initials) : undefined}
-        walletTagColor={isGoldWallet ? "#B08415" : badge?.color}
+        walletTag={walletFilter === "all" ? wallet?.name : undefined}
         onEdit={() =>
           navigation.navigate("Beranda", {
             screen: "AddTransaction",
@@ -115,83 +109,51 @@ export function HistoryScreen({ navigation }: Nav) {
     );
   };
 
-  const closeSearch = () => {
-    setSearch("");
-    setSearchOpen(false);
-  };
-
   const header = (
     <View className="px-5">
-      <View className="mb-3 flex-row items-center justify-between">
-        <Text className="font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Riwayat</Text>
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-            hitSlop={6}
-            accessibilityLabel="Cari transaksi"
-            className={`h-9 w-9 items-center justify-center rounded-full active:opacity-70 ${
-              searchOpen || search ? "bg-saldio-sky dark:bg-saldio-dark-sky" : "bg-white dark:bg-saldio-dark-card"
-            }`}
-          >
-            <Ionicons name="search" size={17} color={searchOpen || search ? "#3D51E0" : muted} />
-          </Pressable>
-          <Pressable
-            onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
-            hitSlop={6}
-            accessibilityLabel={viewMode === "list" ? "Tampilan kalender" : "Tampilan daftar"}
-            className="h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-saldio-dark-card active:opacity-70"
-          >
-            <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={17} color={muted} />
-          </Pressable>
-          <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
-        </View>
+      <View className="mb-2.5 flex-row items-center justify-between">
+        <Text className="font-sans-semibold text-[20px] text-saldio-ink dark:text-saldio-dark-ink">Riwayat</Text>
+        <Pressable
+          onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
+          hitSlop={10}
+          accessibilityLabel={viewMode === "list" ? "Tampilan kalender" : "Tampilan daftar"}
+          className="active:opacity-60"
+        >
+          <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={22} color={soft} />
+        </Pressable>
       </View>
-      {searchOpen ? (
-        <View className="mb-3 flex-row items-center gap-2 rounded-xl bg-white dark:bg-saldio-dark-card px-3 py-2">
-          <Ionicons name="search" size={16} color={muted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            autoFocus
-            placeholder="Cari catatan, kategori, nominal…"
-            placeholderTextColor={muted}
-            className="flex-1 font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
-          />
-          <Pressable onPress={closeSearch} hitSlop={8} accessibilityLabel="Tutup pencarian">
+      <View className="mb-2.5 h-10 flex-row items-center gap-2 rounded-xl bg-saldio-bg px-3 dark:bg-saldio-dark-bg">
+        <Ionicons name="search" size={17} color={muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Cari catatan, kategori, nominal…"
+          placeholderTextColor={muted}
+          accessibilityLabel="Cari transaksi"
+          className="flex-1 font-sans text-[14px] text-saldio-ink dark:text-saldio-dark-ink"
+        />
+        {search ? (
+          <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityLabel="Hapus pencarian">
             <Ionicons name="close-circle" size={18} color={muted} />
           </Pressable>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </View>
   );
 
   const chips = (
-    <ScrollView key="chips" horizontal showsHorizontalScrollIndicator={false} className="mb-2 grow-0 pl-5">
-      <View className="flex-row gap-1.5 pr-5">
+    <ScrollView key="chips" horizontal showsHorizontalScrollIndicator={false} className="grow-0 pb-3 pl-5">
+      <View className="flex-row items-center gap-2 pr-5">
+        <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
         {filters.map((f) => (
-          <Pressable
-            key={f.id}
-            onPress={() => setWalletFilter(f.id)}
-            className={`rounded-full px-3 py-1.5 ${
-              walletFilter === f.id ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "bg-white dark:bg-saldio-dark-card"
-            }`}
-          >
-            <Text
-              className={`font-sans-semibold text-xs ${
-                walletFilter === f.id ? "text-white" : "text-saldio-soft dark:text-saldio-dark-soft"
-              }`}
-            >
-              {f.label}
-            </Text>
-          </Pressable>
+          <FilterChip key={f.id} label={f.label} active={walletFilter === f.id} onPress={() => setWalletFilter(f.id)} />
         ))}
       </View>
     </ScrollView>
   );
-
   if (viewMode === "calendar") {
     return (
-      <Screen padded={false} header={header}>
+      <Screen surface padded={false} header={header}>
         {chips}
         <View className="px-5">
           <ExpenseCalendar
@@ -202,20 +164,20 @@ export function HistoryScreen({ navigation }: Nav) {
           />
           <View className="mt-4">
             {!selectedDate ? (
-              <View className="items-center rounded-2xl bg-white dark:bg-saldio-dark-card px-6 py-8">
-                <Ionicons name="calendar" size={24} color={muted} />
+              <View className="items-center px-6 py-8">
+                <Ionicons name="calendar-outline" size={24} color={muted} />
                 <Text className="mt-3 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
                   Ketuk salah satu tanggal untuk lihat transaksinya.
                 </Text>
               </View>
             ) : selectedDayItems.length === 0 ? (
-              <View className="items-center rounded-2xl bg-white dark:bg-saldio-dark-card px-6 py-8">
+              <View className="items-center px-6 py-8">
                 <Text className="text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
                   Tidak ada transaksi di tanggal ini.
                 </Text>
               </View>
             ) : (
-              <ListGroup inset={56}>{selectedDayItems.map(renderRow)}</ListGroup>
+              <ListGroup flush inset={67}>{selectedDayItems.map(renderRow)}</ListGroup>
             )}
           </View>
         </View>
@@ -226,17 +188,22 @@ export function HistoryScreen({ navigation }: Nav) {
   // Anak langsung ScrollView: [chips, ringkasan, (label tanggal, kartu hari)…].
   // Label tanggal menempel di atas saat di-scroll (stickyHeaderIndices).
   const summary = (
-    <View key="summary" className="mb-1 flex-row items-center gap-3 px-6">
-      <View className="flex-row items-center gap-1">
-        <Ionicons name="arrow-down" size={12} color="#16A34A" />
-        <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Masuk</Text>
-        <Text className="font-mono-semibold text-xs text-saldio-green dark:text-saldio-dark-green">{formatRupiah(inflow)}</Text>
-      </View>
-      <View className="flex-row items-center gap-1">
-        <Ionicons name="arrow-up" size={12} color="#E23B3B" />
-        <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Keluar</Text>
-        <Text className="font-mono-semibold text-xs text-saldio-red dark:text-saldio-dark-red">{formatRupiah(outflow)}</Text>
-      </View>
+    <View
+      key="summary"
+      className="flex-row items-center justify-between border-t border-saldio-border px-5 py-2.5 dark:border-saldio-dark-border"
+    >
+      <Text className="font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+        Masuk{" "}
+        <Text style={TABULAR} className="font-sans-semibold text-saldio-green dark:text-saldio-dark-green">
+          +{formatRupiah(inflow).replace("Rp", "")}
+        </Text>
+      </Text>
+      <Text className="font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+        Keluar{" "}
+        <Text style={TABULAR} className="font-sans-semibold text-saldio-ink dark:text-saldio-dark-ink">
+          −{formatRupiah(outflow).replace("Rp", "")}
+        </Text>
+      </Text>
     </View>
   );
 
@@ -244,8 +211,8 @@ export function HistoryScreen({ navigation }: Nav) {
   const sticky: number[] = [];
   if (groups.length === 0) {
     items.push(
-      <View key="empty" className="mx-5 mt-2 items-center rounded-2xl bg-white dark:bg-saldio-dark-card px-6 py-9">
-        <Ionicons name="receipt" size={26} color={muted} />
+      <View key="empty" className="items-center border-t-8 border-saldio-bg px-6 py-10 dark:border-saldio-dark-bg">
+        <Ionicons name="receipt-outline" size={26} color={muted} />
         <Text className="mt-4 text-center font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
           {search ? "Tidak ada transaksi yang cocok." : "Belum ada transaksi di bulan ini."}
         </Text>
@@ -257,28 +224,29 @@ export function HistoryScreen({ navigation }: Nav) {
       items.push(
         <View
           key={`h_${g.date}`}
-          className="flex-row items-center justify-between bg-saldio-bg dark:bg-saldio-dark-bg px-6 pb-1.5 pt-3"
+          className="flex-row items-center justify-between bg-saldio-bg px-5 pb-2 pt-3 dark:bg-saldio-dark-bg"
         >
-          <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">{formatDayLabel(g.date)}</Text>
+          <Text className="font-sans-semibold text-[13px] text-saldio-muted dark:text-saldio-dark-muted">{formatDayLabel(g.date)}</Text>
           <Text
-            className={`font-mono-semibold text-xs ${
-              g.subtotal >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
+            style={TABULAR}
+            className={`font-sans-semibold text-[13px] ${
+              g.subtotal > 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-muted dark:text-saldio-dark-muted"
             }`}
           >
-            {formatSignedRupiah(g.subtotal)}
+            {formatSignedRupiah(g.subtotal).replace("Rp", "").replace("-", "−")}
           </Text>
         </View>
       );
       items.push(
-        <View key={`g_${g.date}`} className="px-5">
-          <ListGroup inset={56}>{g.items.map(renderRow)}</ListGroup>
+        <View key={`g_${g.date}`}>
+          <ListGroup inset={67}>{g.items.map(renderRow)}</ListGroup>
         </View>
       );
     }
   }
 
   return (
-    <Screen padded={false} header={header} stickyHeaderIndices={sticky}>
+    <Screen surface padded={false} header={header} stickyHeaderIndices={sticky}>
       {items}
     </Screen>
   );

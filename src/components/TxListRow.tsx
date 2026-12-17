@@ -8,22 +8,8 @@ import { formatSignedGrams, formatSignedRupiah } from "../lib/format";
 import { useDarkColor } from "../lib/darkColors";
 import type { Transaction } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
+import { TABULAR } from "./Section";
 import { hapticLongPress } from "../lib/haptics";
-
-function SourceChip({ source }: { source: Transaction["source"] }) {
-  if (source === "manual") {
-    return (
-      <View className="rounded-md bg-saldio-bg dark:bg-saldio-dark-bg px-1.5 py-0.5">
-        <Text className="font-sans-medium text-[10px] text-saldio-soft dark:text-saldio-dark-soft">Manual</Text>
-      </View>
-    );
-  }
-  return (
-    <View className="flex-row items-center rounded-md bg-saldio-sky dark:bg-saldio-dark-sky px-1.5 py-0.5">
-      <Text className="font-sans-medium text-[10px] text-saldio-blue dark:text-saldio-dark-blue">PDF</Text>
-    </View>
-  );
-}
 
 /** Teks & warna nominal transaksi (Rupiah atau gram emas). */
 export function txAmount(tx: Transaction): { text: string; color: string } {
@@ -54,7 +40,9 @@ export function TxListRow({
   hideAmount = false,
 }: {
   tx: Transaction;
+  /** Nama dompet, ditampilkan di baris kedua. */
   walletTag?: string;
+  /** @deprecated Tidak dipakai lagi — baris tidak berwarna per dompet. */
   walletTagColor?: string;
   onEdit: () => void;
   onDelete: () => void;
@@ -72,6 +60,8 @@ export function TxListRow({
   const category = isGold ? "Emas" : tx.category;
   const label = categoryLabel(category, data.customCategories);
   const amount = txAmount(tx);
+  // Hanya pemasukan/beli emas yang diberi warna; pengeluaran cukup warna teks biasa.
+  const amountColor = tx.type === "income" || tx.type === "buy_gold" ? amount.color : "text-saldio-ink dark:text-saldio-dark-ink";
 
   return (
     <Pressable
@@ -87,7 +77,7 @@ export function TxListRow({
       delayLongPress={350}
       accessibilityHint={selectMode ? undefined : "Ketuk untuk edit, tekan lama untuk opsi lain"}
       accessibilityState={selectMode ? { checked: selected } : undefined}
-      className="flex-row items-center gap-3 px-3 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
+      className="min-h-[62px] flex-row items-center gap-3 px-5 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
     >
       {selectMode ? (
         <View
@@ -100,25 +90,21 @@ export function TxListRow({
           {selected ? <Ionicons name="checkmark" size={14} color="white" /> : null}
         </View>
       ) : null}
-      <CategoryIcon category={category} size={36} />
+      <CategoryIcon category={category} size={38} />
       <View className="flex-1">
-        <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
+        <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
           {tx.note || label}
         </Text>
-        <View className="mt-1 flex-row items-center gap-1.5">
-          {walletTag ? (
-            <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: (walletTagColor ?? "#64748B") + "22" }}>
-              <Text className="font-sans-bold text-[10px]" style={{ color: walletTagColor ?? "#64748B" }}>
-                {walletTag}
-              </Text>
-            </View>
-          ) : null}
-          <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">{label}</Text>
-          <SourceChip source={tx.source} />
-          {tx.receiptImage ? <Ionicons name="image" size={11} color={muted} /> : null}
+        <View className="mt-0.5 flex-row items-center gap-1">
+          <Text className="shrink font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted" numberOfLines={1}>
+            {[walletTag, label, tx.source === "manual" ? null : "PDF"].filter(Boolean).join(" · ")}
+          </Text>
+          {tx.receiptImage ? <Ionicons name="image-outline" size={12} color={muted} /> : null}
         </View>
       </View>
-      <Text className={`font-mono-semibold text-[12px] ${amount.color}`}>{hideAmount ? "••••" : amount.text}</Text>
+      <Text style={TABULAR} className={`font-sans-semibold text-[15px] ${amountColor}`}>
+        {hideAmount ? "••••" : amount.text.replace("Rp", "").replace("-", "−")}
+      </Text>
       <ActionMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

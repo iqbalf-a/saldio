@@ -196,3 +196,30 @@ function netWorthUpTo(data: AppData, yearMonth: string): { liquid: number; gold:
   }
   return { liquid, gold };
 }
+
+/**
+ * Saldo satu dompet di akhir tiap hari, `days` hari terakhir (titik terakhir =
+ * hari ini). Untuk grafik mini di daftar dompet. Dompet emas memakai harga
+ * emas yang berlaku pada hari itu.
+ */
+export function walletBalanceSeries(data: AppData, wallet: Wallet, days = 30, now: Date = new Date()): number[] {
+  const txs = data.transactions
+    .filter((t) => t.walletId === wallet.id)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const isGold = wallet.type === "gold";
+  let running = isGold ? wallet.totalGrams ?? 0 : wallet.initialBalance ?? 0;
+  let i = 0;
+  const out: number[] = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const day = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d));
+    while (i < txs.length && txs[i].date <= day) {
+      const t = txs[i++];
+      if (t.type === "income") running += t.amount ?? 0;
+      else if (t.type === "expense") running -= t.amount ?? 0;
+      else if (t.type === "buy_gold") running += t.grams ?? 0;
+      else if (t.type === "sell_gold") running -= t.grams ?? 0;
+    }
+    out.push(isGold ? running * goldPriceAt(data, day) : running);
+  }
+  return out;
+}

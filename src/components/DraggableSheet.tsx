@@ -93,9 +93,13 @@ export function DraggableSheet({ collapsedTop, expandedTop = 0, children }: Drag
         bottom: 0,
         top: topAnim,
         backgroundColor: cardBg,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        boxShadow: "0px -4px 16px rgba(23, 32, 90, 0.06)",
+        borderTopLeftRadius: 16,
+        borderTopRightRadius: 16,
+        borderTopWidth: 1,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        borderColor,
+        boxShadow: "0px -6px 16px rgba(0, 0, 0, 0.04)",
       }}
     >
       <View

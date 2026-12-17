@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { ActionMenu } from "../components/ActionMenu";
 import { ListGroup } from "../components/ListGroup";
+import { useDarkColor } from "../lib/darkColors";
+import { TABULAR } from "../components/Section";
 import { TxListRow } from "../components/TxListRow";
 import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
 import { WalletBadge } from "../components/WalletBadge";
@@ -16,8 +17,6 @@ import { groupByDay, walletBalance } from "../lib/balances";
 import { availableMonths, walletFeed } from "../lib/walletFeed";
 import { walletSupportsPdfImport } from "../lib/templates";
 import { useConfirm } from "../components/ConfirmModal";
-import { useTheme } from "../components/ThemeProvider";
-import { CARD_SHADOW, HERO_SHADOW } from "../lib/ui";
 import { useAppData } from "../state/AppDataContext";
 import type { HomeScreenProps } from "../navigation/types";
 import { GoldWalletView } from "./GoldWalletView";
@@ -44,10 +43,10 @@ function ActionButton({
     >
       <View
         className={`h-12 w-12 items-center justify-center rounded-full ${
-          primary ? "bg-saldio-blue" : "bg-white dark:bg-saldio-surface"
+          primary ? "bg-saldio-blue dark:bg-saldio-dark-blue" : "bg-saldio-bg dark:bg-saldio-dark-bg"
         }`}
       >
-        <Ionicons name={icon as never} size={20} color={primary ? "white" : "#3D51E0"} />
+        <Ionicons name={icon as never} size={20} color={primary ? "white" : "#2F45C8"} />
       </View>
       <Text className="mt-1.5 font-sans-medium text-xs text-saldio-soft dark:text-saldio-dark-soft">{label}</Text>
     </Pressable>
@@ -60,7 +59,7 @@ const DEFAULT_COLLAPSED_TOP = 260;
 export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"WalletDetail">) {
   const { data, deleteWallet } = useAppData();
   const deleteWithUndo = useDeleteWithUndo();
-  const { isDark } = useTheme();
+  const soft = useDarkColor("soft");
   const confirm = useConfirm();
   const wallet = data.wallets.find((w) => w.id === route.params.walletId);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -145,7 +144,7 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
   };
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen surface scroll={false} padded={false}>
       <View className="px-5">
         {selectMode ? (
           <ScreenHeader
@@ -156,23 +155,23 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                 <Pressable
                   onPress={toggleSelectAll}
                   hitSlop={8}
-                  style={CARD_SHADOW}
-                  className="h-9 w-9 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card active:opacity-70"
+                  accessibilityLabel="Pilih semua"
+                  className="h-9 w-9 items-center justify-center rounded-xl bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                 >
-                  <Ionicons name="checkmark-done" size={18} color="#3D51E0" />
+                  <Ionicons name="checkmark-done" size={18} color="#2F45C8" />
                 </Pressable>
                 <Pressable
                   onPress={onBulkDelete}
                   disabled={selectedIds.size === 0}
                   hitSlop={8}
-                  style={CARD_SHADOW}
-                  className={`h-9 w-9 items-center justify-center rounded-2xl active:opacity-70 ${
+                  accessibilityLabel="Hapus yang dipilih"
+                  className={`h-9 w-9 items-center justify-center rounded-xl active:opacity-70 ${
                     selectedIds.size === 0
-                      ? "bg-white dark:bg-saldio-dark-card opacity-40"
+                      ? "bg-saldio-bg dark:bg-saldio-dark-bg opacity-40"
                       : "bg-saldio-red-bg dark:bg-saldio-dark-red-bg"
                   }`}
                 >
-                  <Ionicons name="trash" size={18} color="#E23B3B" />
+                  <Ionicons name="trash" size={18} color="#D23B2F" />
                 </Pressable>
               </View>
             }
@@ -186,11 +185,11 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
                 <View className="flex-row items-center gap-2">
                   <Pressable
                     onPress={() => setMenuOpen(true)}
-                    hitSlop={8}
-                    style={CARD_SHADOW}
-                    className="h-9 w-9 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card active:opacity-70"
+                    hitSlop={10}
+                    accessibilityLabel="Menu dompet"
+                    className="h-9 w-9 items-center justify-center active:opacity-60"
                   >
-                    <Ionicons name="ellipsis-horizontal" size={18} color="#8A94A6" />
+                    <Ionicons name="ellipsis-horizontal" size={22} color={soft} />
                   </Pressable>
                 </View>
               }
@@ -242,36 +241,34 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
           className="px-5"
           onLayout={(e) => setCollapsedTop(e.nativeEvent.layout.height)}
         >
-          {/* Kartu saldo */}
-          <LinearGradient
-            colors={isDark ? ["#0F1B54", "#2A3BAA"] : ["#1E2A78", "#3D51E0"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1.2, y: 1.2 }}
-            style={{ borderRadius: 24, padding: 20, ...HERO_SHADOW }}
+          {/* Saldo */}
+          <Text className="font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Saldo saat ini</Text>
+          <Text
+            style={TABULAR}
+            className="mt-1 font-sans-semibold text-[28px] leading-[36px] tracking-tight text-saldio-ink dark:text-saldio-dark-ink"
           >
-            <Text className="font-sans text-sm text-white/75">Saldo saat ini</Text>
-            <Text className="mt-2 font-mono-bold text-xl text-white">{formatRupiah(balance)}</Text>
-            {hasAny ? (
-              <View className="mt-3 flex-row gap-4">
-                <View className="flex-row items-center gap-1">
-                  <Ionicons name="arrow-down" size={13} color="#7EE2A8" />
-                  <Text className="font-sans-medium text-xs text-white/90">
-                    Pemasukan <Text className="font-mono-semibold">{formatRupiah(inflow)}</Text>
-                  </Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Ionicons name="arrow-up" size={13} color="#FFA8A8" />
-                  <Text className="font-sans-medium text-xs text-white/90">
-                    Pengeluaran <Text className="font-mono-semibold">{formatRupiah(outflow)}</Text>
-                  </Text>
-                </View>
+            {formatRupiah(balance)}
+          </Text>
+          {hasAny ? (
+            <View className="mt-3 flex-row justify-between">
+              <View>
+                <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">Pemasukan</Text>
+                <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[15px] text-saldio-green dark:text-saldio-dark-green">
+                  +{formatRupiah(inflow).replace("Rp", "")}
+                </Text>
               </View>
-            ) : (
-              <Text className="mt-3 font-sans text-xs text-white/70">
-                Dompet baru dibuat · belum ada transaksi
-              </Text>
-            )}
-          </LinearGradient>
+              <View className="items-end">
+                <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">Pengeluaran</Text>
+                <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                  −{formatRupiah(outflow).replace("Rp", "")}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Text className="mt-2 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+              Dompet baru dibuat · belum ada transaksi
+            </Text>
+          )}
 
           {/* Aksi */}
           <View className="mt-5 flex-row justify-start gap-2">
@@ -295,7 +292,7 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
         {/* Riwayat — sheet bisa diseret ke atas untuk memenuhi layar */}
         <DraggableSheet collapsedTop={collapsedTop}>
           <View className="mb-2 mt-1 flex-row items-center justify-between px-4">
-            <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Riwayat</Text>
+            <Text className="font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">Riwayat</Text>
             <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
           </View>
 
@@ -332,19 +329,20 @@ export function WalletDetailScreen({ route, navigation }: HomeScreenProps<"Walle
         <View>
           {groups.map((g) => (
             <View key={g.date}>
-              <View className="flex-row items-center justify-between border-b border-saldio-border dark:border-saldio-dark-border py-3">
-                <Text className="font-sans-semibold text-xs text-saldio-soft dark:text-saldio-dark-soft">
+              <View className="-mx-4 flex-row items-center justify-between bg-saldio-bg px-5 pb-2 pt-3 dark:bg-saldio-dark-bg">
+                <Text className="font-sans-semibold text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
                   {formatDayLabel(g.date)}
                 </Text>
                 <Text
-                  className={`font-mono-semibold text-xs ${
-                    g.subtotal >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
+                  style={TABULAR}
+                  className={`font-sans-semibold text-[13px] ${
+                    g.subtotal > 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-muted dark:text-saldio-dark-muted"
                   }`}
                 >
-                  {formatSignedRupiah(g.subtotal)}
+                  {formatSignedRupiah(g.subtotal).replace("Rp", "").replace("-", "−")}
                 </Text>
               </View>
-              <ListGroup inset={51} className="mt-1">
+              <ListGroup inset={67} className="-mx-4">
                 {g.items.map((t) => (
                   <TxListRow
                     key={t.id}

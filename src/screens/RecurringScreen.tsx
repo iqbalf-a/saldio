@@ -133,7 +133,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               value={title}
               onChangeText={setTitle}
               placeholder="mis. Netflix, Listrik, Asuransi…"
-              placeholderTextColor="#8A94A6"
+              placeholderTextColor="#7D828C"
               className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
               autoFocus
             />
@@ -145,7 +145,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               value={amount}
               onChangeText={setAmount}
               placeholder="0"
-              placeholderTextColor="#8A94A6"
+              placeholderTextColor="#7D828C"
               keyboardType="numeric"
               className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
             />
@@ -164,7 +164,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
                 <Ionicons
                   name={FREQ_ICONS[f.key] as keyof typeof Ionicons.glyphMap}
                   size={14}
-                  color={frequency === f.key ? "#fff" : "#64748B"}
+                  color={frequency === f.key ? "#fff" : "#5C616B"}
                 />
                 <Text
                   className={`font-sans-semibold text-xs ${
@@ -183,7 +183,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               value={dueDate}
               onChangeText={setDueDate}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor="#8A94A6"
+              placeholderTextColor="#7D828C"
               keyboardType="numbers-and-punctuation"
               className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
             />
@@ -250,7 +250,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               onPress={startAdd}
               className="mb-2 flex-row items-center justify-center gap-1.5 rounded-2xl border border-dashed border-saldio-border dark:border-saldio-dark-border py-3 active:opacity-70"
             >
-              <Ionicons name="add-circle-outline" size={18} color={isDark ? "#8098FF" : "#3D51E0"} />
+              <Ionicons name="add-circle-outline" size={18} color={isDark ? "#8098FF" : "#2F45C8"} />
               <Text className="font-sans-semibold text-sm text-saldio-blue dark:text-saldio-dark-blue">Tambah Baru</Text>
             </Pressable>
           )}
@@ -271,7 +271,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
                     <Ionicons
                       name={(cat?.icon ?? "repeat") as keyof typeof Ionicons.glyphMap}
                       size={18}
-                      color={cat?.color ?? "#64748B"}
+                      color={cat?.color ?? "#5C616B"}
                     />
                   </View>
                   <View className="flex-1">
@@ -299,14 +299,14 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
                       onPress={() => startEdit(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >
-                      <Ionicons name="pencil" size={12} color="#64748B" />
+                      <Ionicons name="pencil" size={12} color="#5C616B" />
                     </Pressable>
                     <Pressable
                       hitSlop={8}
                       onPress={() => handleDelete(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >
-                      <Ionicons name="trash-outline" size={12} color="#E23B3B" />
+                      <Ionicons name="trash-outline" size={12} color="#D23B2F" />
                     </Pressable>
                   </View>
                 </View>

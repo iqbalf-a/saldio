@@ -114,7 +114,7 @@ export function ReceiptPicker({ value, onChange }: Props) {
             Foto struk terlampir — ketuk untuk lihat penuh
           </Text>
           <Pressable onPress={() => onChange(undefined)} hitSlop={8} className="p-1">
-            <Ionicons name="trash" size={18} color="#E23B3B" />
+            <Ionicons name="trash" size={18} color="#D23B2F" />
           </Pressable>
         </View>
         <Modal visible={viewerOpen} transparent animationType="fade" onRequestClose={() => setViewerOpen(false)}>

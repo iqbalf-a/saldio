@@ -5,9 +5,11 @@ import { Screen, ScreenHeader } from "../components/Screen";
 import { ListGroup } from "../components/ListGroup";
 import { MonthPicker } from "../components/MonthPicker";
 import { DonutChart } from "../components/charts/DonutChart";
+import { shadeOf } from "../lib/shades";
+import { useDarkColor } from "../lib/darkColors";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
-import { allCategories, categoryByKey } from "../lib/categories";
+import { allCategories } from "../lib/categories";
 import { availableMonths } from "../lib/walletFeed";
 import { categorySpendForMonth, monthTotalExpense } from "../lib/reports";
 import { currentYearMonth, formatRupiah, toISODate, toYearMonth } from "../lib/format";
@@ -17,6 +19,7 @@ import { useTheme } from '../components/ThemeProvider';
 export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   const { data, setCategoryBudget, removeCategoryBudget } = useAppData();
   const { isDark } = useTheme();
+  const blue = useDarkColor("blue");
   const customCats = data.customCategories ?? [];
   const cats = useMemo(() => allCategories(customCats), [customCats]);
   const budgets = data.categoryBudgets ?? [];
@@ -39,12 +42,12 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
 
   const donutSlices = useMemo(
     () =>
-      categorySpend.map((c) => ({
+      categorySpend.map((c, i) => ({
         label: cats.find((x) => x.key === c.categoryKey)?.label ?? c.categoryKey,
         value: c.amount,
-        color: categoryByKey(c.categoryKey, customCats).color,
+        color: shadeOf(blue, i),
       })),
-    [categorySpend, cats, customCats]
+    [categorySpend, cats, blue]
   );
   const monthTotal = useMemo(
     () => categorySpend.reduce((sum, c) => sum + c.amount, 0),
@@ -150,7 +153,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
               value={limitInput}
               onChangeText={setLimitInput}
               placeholder="mis. 500000"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               keyboardType="numeric"
               className="font-sans text-sm text-saldio-ink dark:text-saldio-dark-ink"
               autoFocus
@@ -225,7 +228,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
                       onPress={() => removeCategoryBudget(cat.key)}
                       className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
                     >
-                      <Ionicons name="close" size={12} color="#E23B3B" />
+                      <Ionicons name="close" size={12} color="#D23B2F" />
                     </Pressable>
                   )}
                 </View>

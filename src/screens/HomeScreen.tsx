@@ -4,30 +4,23 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, type CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
-import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
+import { Screen } from "../components/Screen";
 import { ListGroup } from "../components/ListGroup";
-import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
 import { ActionMenu } from "../components/ActionMenu";
 import { TxListRow } from "../components/TxListRow";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { Band, SectionHeader, TABULAR } from "../components/Section";
 import { useDeleteWithUndo } from "../state/useDeleteWithUndo";
-import { TOAST_CLEARANCE, useToastVisible } from "../components/Toast";
-import { hapticLongPress } from "../lib/haptics";
-import { toISODate } from "../lib/format";
-import { formatGrams, formatRupiah } from "../lib/format";
-import {
-  goldGrams,
-  goldTotal,
-  latestGoldPrice,
-  liquidTotal,
-  netWorth,
-  walletBalance,
-} from "../lib/balances";
-import { WALLET_TEMPLATES, badgeForWallet, walletSupportsPdfImport } from "../lib/templates";
-import type { Wallet } from "../lib/types";
+import { TOAST_CLEARANCE, useToast, useToastVisible } from "../components/Toast";
+import { formatCompactRupiah, formatMonthLabel, formatRupiah, toISODate } from "../lib/format";
+import { netWorth } from "../lib/balances";
+import { categoryLabel } from "../lib/categories";
+import { categorySpendForMonth } from "../lib/reports";
+import { walletSupportsPdfImport } from "../lib/templates";
+import { useDarkColor } from "../lib/darkColors";
 import { useAppData } from "../state/AppDataContext";
 import { useAuth } from "../state/AuthContext";
-import { CARD_SHADOW } from "../lib/ui";
 import { useTheme } from "../components/ThemeProvider";
 import type { HomeStackParamList, MainTabsParamList } from "../navigation/types";
 
@@ -44,48 +37,66 @@ function greeting(): string {
   return "Selamat malam";
 }
 
-function walletSubtitle(wallet: Wallet): string {
-  const label = WALLET_TEMPLATES.find((t) => t.key === wallet.template)?.label ?? wallet.template;
-  if (wallet.type === "cash" || wallet.template === "custom") return `${label} · manual`;
-  return `${label} · ${walletSupportsPdfImport(wallet) ? "impor PDF" : "manual"}`;
+function QuickAction({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+  const blue = useDarkColor("blue");
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className="flex-1 items-center py-1 active:opacity-60"
+    >
+      <Ionicons name={icon as never} size={24} color={blue} />
+      <Text className="mt-1.5 font-sans text-[12.5px] text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
-
-const GRADIENT_LIGHT = ["#1E2A78", "#3D51E0"] as const;
-const GRADIENT_DARK = ["#131B54", "#2A3BAA"] as const;
 
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { data, moveWallet, authError } = useAppData();
+  const { data, authError } = useAppData();
   const deleteWithUndo = useDeleteWithUndo();
+  const toast = useToast();
   const toastVisible = useToastVisible();
   const { profile } = useAuth();
   const [hidden, setHidden] = useState(false);
-  const [walletMenuId, setWalletMenuId] = useState<string | null>(null);
+  const [pdfMenuOpen, setPdfMenuOpen] = useState(false);
+  const soft = useDarkColor("soft");
   const { isDark } = useTheme();
 
   const total = netWorth(data);
+  const mask = (s: string) => (hidden ? "Rp••••••••" : s);
 
-  // Ringkasan bulan berjalan + beberapa transaksi terakhir, supaya kondisi
-  // bulan ini terlihat tanpa pindah ke tab Riwayat.
-  const month = toISODate(new Date()).slice(0, 7);
+  // Ringkasan bulan berjalan, supaya kondisi bulan ini terlihat tanpa pindah tab.
+  const today = new Date();
+  const month = toISODate(today).slice(0, 7);
+  const monthName = formatMonthLabel(month).split(" ")[0];
   const monthSummary = useMemo(() => {
     let inn = 0;
     let out = 0;
-    const spentByCat = new Map<string, number>();
+    const countByCat = new Map<string, number>();
     for (const t of data.transactions) {
       if (!t.date.startsWith(month)) continue;
       if (t.type === "income") inn += t.amount ?? 0;
       else if (t.type === "expense") {
         out += t.amount ?? 0;
         const key = t.category || "Lainnya";
-        spentByCat.set(key, (spentByCat.get(key) ?? 0) + (t.amount ?? 0));
+        countByCat.set(key, (countByCat.get(key) ?? 0) + 1);
       }
     }
+    const byCat = categorySpendForMonth(data.transactions, month);
+    const spentOf = (key: string) => byCat.find((c) => c.categoryKey === key)?.amount ?? 0;
     const budgets = data.categoryBudgets ?? [];
     const budgetLimit = budgets.reduce((sum, b) => sum + b.limit, 0);
-    const budgetSpent = budgets.reduce((sum, b) => sum + (spentByCat.get(b.categoryKey) ?? 0), 0);
-    return { inn, out, budgetLimit, budgetLeft: budgetLimit - budgetSpent };
+    const budgetSpent = budgets.reduce((sum, b) => sum + spentOf(b.categoryKey), 0);
+    return { inn, out, byCat, countByCat, budgetLimit, budgetLeft: budgetLimit - budgetSpent };
   }, [data.transactions, data.categoryBudgets, month]);
+
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = daysInMonth - today.getDate() + 1;
+  const perDay = monthSummary.budgetLeft > 0 ? monthSummary.budgetLeft / daysLeft : 0;
 
   const recent = useMemo(
     () =>
@@ -96,242 +107,217 @@ export function HomeScreen() {
         .map((x) => x.t),
     [data.transactions]
   );
-  const liquid = liquidTotal(data);
-  const gold = goldTotal(data);
-  const price = latestGoldPrice(data);
-  const mask = (s: string) => (hidden ? "Rp••••••••" : s);
 
-  return (
-    <View className="flex-1">
-      <CollapsingHeaderScreen
-        title={
-          <View className="mb-4 flex-row items-center justify-between">
-            <View>
-              <Text className="font-sans text-sm text-saldio-soft dark:text-saldio-dark-soft">{greeting()}</Text>
-              <Text className="mt-0.5 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">
-                {profile?.name ?? "Pengguna"}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => navigation.navigate("Profil")}
-              className="h-11 w-11 items-center justify-center rounded-full bg-saldio-blue active:opacity-80"
-            >
-              <Ionicons name="person" size={20} color="#5B6FE8" />
-              {authError ? (
-                <View
-                  className="absolute right-0 top-0 h-3.5 w-3.5 items-center justify-center rounded-full bg-saldio-red"
-                  style={{ borderWidth: 1.5, borderColor: "white" }}
-                >
-                  <Ionicons name="alert" size={8} color="white" />
-                </View>
-              ) : null}
-            </Pressable>
-          </View>
-        }
-        heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
-        // Tombol + melayang setinggi ±72px dari bawah: beri ruang agar baris terakhir tetap terlihat.
-        bottomInset={88}
-        heroTop={
-          <>
-            <View className="flex-row items-center justify-between">
-              <Text className="font-sans text-sm text-white/75">Total Saldo</Text>
-              <Pressable onPress={() => setHidden((v) => !v)} hitSlop={8}>
-                <Ionicons name={hidden ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.8)" />
-              </Pressable>
-            </View>
-            <Text className="mt-2 font-mono-bold text-xl text-white">{mask(formatRupiah(total))}</Text>
-          </>
-        }
-        heroBottom={
-          <View className="mt-4 flex-row gap-3">
-            <View className="flex-1 rounded-2xl bg-white/15 px-4 py-3.5">
-              <Text className="font-sans text-xs text-white/75">Aset Likuid</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">{mask(formatRupiah(liquid))}</Text>
-            </View>
-            <View className="flex-1 rounded-2xl bg-white/15 px-4 py-3.5">
-              <Text className="font-sans text-xs text-white/75">🪙 Emas</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">{mask(formatRupiah(gold))}</Text>
-            </View>
-          </View>
-        }
-      >
+  const pdfWallets = data.wallets.filter((w) => w.type !== "gold" && walletSupportsPdfImport(w));
+  const goldWallet = data.wallets.find((w) => w.type === "gold");
 
-        {/* Daftar dompet */}
-        <View className="mb-3.5 mt-2 flex-row items-end justify-between">
-          <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Dompet</Text>
-          <Pressable
-            hitSlop={8}
-            accessibilityLabel="Tambah dompet"
-            onPress={() => navigation.navigate("AddWallet")}
-            className="flex-row items-center gap-1 active:opacity-70"
-          >
-            <Ionicons name="add" size={16} color="#3D51E0" />
-            <Text className="font-sans-semibold text-sm text-saldio-blue">Tambah</Text>
-          </Pressable>
-        </View>
+  const openPdfImport = () => {
+    if (pdfWallets.length === 1) navigation.navigate("ImportPdf", { walletId: pdfWallets[0].id });
+    else if (pdfWallets.length > 1) setPdfMenuOpen(true);
+    else toast({ message: "Belum ada dompet bank yang mendukung impor PDF" });
+  };
 
-        {data.wallets.length === 0 ? (
+  const header = (
+    <View className="mb-2 flex-row items-center justify-between">
+      <View>
+        <Text className="font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">{greeting()},</Text>
+        <Text className="mt-0.5 font-sans-semibold text-[19px] text-saldio-ink dark:text-saldio-dark-ink">
+          {profile?.name ?? "Pengguna"}
+        </Text>
+      </View>
+      <View className="flex-row items-center gap-4">
+        <Pressable
+          hitSlop={8}
+          onPress={() => setHidden((v) => !v)}
+          accessibilityLabel={hidden ? "Tampilkan saldo" : "Sembunyikan saldo"}
+          className="active:opacity-60"
+        >
+          <Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={22} color={soft} />
+        </Pressable>
+        <Pressable
+          hitSlop={8}
+          onPress={() => navigation.navigate("Profil")}
+          accessibilityLabel="Profil"
+          className="active:opacity-60"
+        >
+          <Ionicons name="person-circle-outline" size={24} color={soft} />
+          {authError ? <View className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-saldio-red" /> : null}
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  if (data.wallets.length === 0) {
+    return (
+      <Screen surface header={header}>
+        <View className="mt-6">
           <EmptyState
             icon="wallet"
-            iconColor="#5B6FE8"
-            iconBackground="#EAEFFB"
             title="Belum ada dompet"
             description="Buat dompet pertamamu — rekening bank, uang tunai, atau tabungan emas."
             actionLabel="Tambah Dompet"
             onAction={() => navigation.navigate("AddWallet")}
           />
-        ) : (
-          <ListGroup inset={64} style={CARD_SHADOW}>
-            {data.wallets.map((w, idx) => {
-              const isGold = w.type === "gold";
-              return (
-                <View key={w.id}>
-                  <Pressable
-                    onPress={() => navigation.navigate("WalletDetail", { walletId: w.id })}
-                    onLongPress={() => {
-                      hapticLongPress();
-                      setWalletMenuId(w.id);
-                    }}
-                    className="flex-row items-center gap-3 px-4 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
-                  >
-                    <WalletBadge name={w.name} template={w.template} type={w.type} size={40} />
-                    <View className="flex-1">
-                      <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{w.name}</Text>
-                      <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                        {isGold
-                          ? price
-                            ? `${formatGrams(goldGrams(data, w), false)} gram · ${formatRupiah(price.pricePerGram)}/g`
-                            : `${formatGrams(goldGrams(data, w), false)} gram · harga belum diatur`
-                          : walletSubtitle(w)}
-                      </Text>
-                    </View>
-                    <View className="items-end">
-                      <Text className="font-mono-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-                        {mask(formatRupiah(walletBalance(data, w)))}
-                      </Text>
-                      {isGold ? (
-                        <Text className="mt-0.5 font-sans text-[10px] text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
-                          ≈ nilai saat ini
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                  <ActionMenu
-                    visible={walletMenuId === w.id}
-                    onClose={() => setWalletMenuId(null)}
-                    items={[
-                      ...(idx > 0
-                        ? [
-                            {
-                              label: "Pindah ke atas",
-                              icon: "arrow-up",
-                              onPress: () => {
-                                moveWallet(w.id, "up");
-                                setWalletMenuId(null);
-                              },
-                            },
-                          ]
-                        : []),
-                      ...(idx < data.wallets.length - 1
-                        ? [
-                            {
-                              label: "Pindah ke bawah",
-                              icon: "arrow-down",
-                              onPress: () => {
-                                moveWallet(w.id, "down");
-                                setWalletMenuId(null);
-                              },
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </View>
-              );
-            })}
-          </ListGroup>
-        )}
+        </View>
+      </Screen>
+    );
+  }
 
-        {data.wallets.length > 0 ? (
-          <>
-            {/* Bulan ini */}
-            <Text className="mb-2.5 mt-6 font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Bulan ini</Text>
-            <View style={CARD_SHADOW} className="flex-row rounded-2xl bg-white dark:bg-saldio-dark-card px-4 py-3">
+  const topCats = monthSummary.byCat.slice(0, 3);
+
+  return (
+    <View className="flex-1">
+      {/* Tombol + melayang: beri ruang agar baris terakhir tetap terlihat. */}
+      <Screen surface header={header} bottomInset={88}>
+        {/* Total saldo */}
+        <Text className="mt-2 font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Total saldo</Text>
+        <Text
+          style={TABULAR}
+          className="mt-1 font-sans-semibold text-[30px] leading-[38px] tracking-tight text-saldio-ink dark:text-saldio-dark-ink"
+        >
+          {mask(formatRupiah(total))}
+        </Text>
+        <View className="mt-3.5 flex-row justify-between">
+          <View>
+            <Text className="font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Masuk {monthName}</Text>
+            <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[16px] text-saldio-green dark:text-saldio-dark-green">
+              {hidden ? "••••" : `+${formatRupiah(monthSummary.inn).replace("Rp", "")}`}
+            </Text>
+          </View>
+          <View className="items-end">
+            <Text className="font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Keluar {monthName}</Text>
+            <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">
+              {hidden ? "••••" : `−${formatRupiah(monthSummary.out).replace("Rp", "")}`}
+            </Text>
+          </View>
+        </View>
+
+        {/* Budget + aksi cepat dalam satu kotak bergaris tipis */}
+        <View className="mt-4 rounded-xl border border-saldio-border dark:border-saldio-dark-border">
+          <Pressable
+            onPress={() => navigation.navigate("Budget")}
+            accessibilityLabel="Buka budget kategori"
+            className="flex-row items-center justify-between px-4 py-3 active:opacity-70"
+          >
+            {monthSummary.budgetLimit > 0 ? (
               <View className="flex-1">
-                <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Masuk</Text>
-                <Text className="mt-0.5 font-mono-semibold text-sm text-saldio-green dark:text-saldio-dark-green">
-                  {mask(formatRupiah(monthSummary.inn))}
+                <Text className="font-sans text-[13.5px] text-saldio-muted dark:text-saldio-dark-muted">
+                  Sisa budget {monthName} ›
                 </Text>
-              </View>
-              <View className="flex-1">
-                <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Keluar</Text>
-                <Text className="mt-0.5 font-mono-semibold text-sm text-saldio-red dark:text-saldio-dark-red">
-                  {mask(formatRupiah(monthSummary.out))}
-                </Text>
-              </View>
-              {monthSummary.budgetLimit > 0 ? (
-                <Pressable
-                  className="flex-1 active:opacity-70"
-                  onPress={() => navigation.navigate("Budget")}
-                  accessibilityLabel="Buka budget kategori"
-                >
-                  <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Sisa budget</Text>
-                  <Text
-                    className={`mt-0.5 font-mono-semibold text-sm ${
-                      monthSummary.budgetLeft < 0
-                        ? "text-saldio-red dark:text-saldio-dark-red"
-                        : "text-saldio-ink dark:text-saldio-dark-ink"
-                    }`}
-                  >
-                    {mask(formatRupiah(monthSummary.budgetLeft))}
+                <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[17px] text-saldio-ink dark:text-saldio-dark-ink">
+                  <Text className={monthSummary.budgetLeft < 0 ? "text-saldio-red dark:text-saldio-dark-red" : ""}>
+                    {hidden ? "••••" : formatRupiah(monthSummary.budgetLeft).replace("Rp", "")}
                   </Text>
-                </Pressable>
-              ) : null}
+                  {perDay > 0 && !hidden ? (
+                    <Text className="font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                      {"  "}· ±{formatCompactRupiah(perDay)}/hari
+                    </Text>
+                  ) : null}
+                </Text>
+              </View>
+            ) : (
+              <View className="flex-1">
+                <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Budget {monthName}</Text>
+                <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                  Batasi pengeluaran per kategori
+                </Text>
+              </View>
+            )}
+            <View className="rounded-full bg-saldio-sky px-3.5 py-1.5 dark:bg-saldio-dark-sky">
+              <Text className="font-sans-semibold text-[13px] text-saldio-blue dark:text-saldio-dark-blue">
+                {monthSummary.budgetLimit > 0 ? "Atur" : "Buat"}
+              </Text>
             </View>
+          </Pressable>
+          <View className="flex-row border-t border-saldio-border px-1 py-3 dark:border-saldio-dark-border">
+            <QuickAction icon="document-text-outline" label="Impor PDF" onPress={openPdfImport} />
+            <QuickAction icon="pie-chart-outline" label="Budget" onPress={() => navigation.navigate("Budget")} />
+            <QuickAction icon="repeat-outline" label="Berulang" onPress={() => navigation.navigate("Recurring")} />
+            {goldWallet ? (
+              <QuickAction
+                icon="server-outline"
+                label="Harga emas"
+                onPress={() => navigation.navigate("UpdateGoldPrice", { walletId: goldWallet.id })}
+              />
+            ) : (
+              <QuickAction icon="pricetags-outline" label="Kategori" onPress={() => navigation.navigate("ManageCategories")} />
+            )}
+          </View>
+        </View>
 
-            {/* Transaksi terakhir */}
-            {recent.length > 0 ? (
-              <>
-                <View className="mb-2.5 mt-6 flex-row items-end justify-between">
-                  <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Transaksi terakhir</Text>
-                  <Pressable hitSlop={8} onPress={() => navigation.navigate("Riwayat")} className="active:opacity-70">
-                    <Text className="font-sans-semibold text-sm text-saldio-blue">Lihat semua</Text>
-                  </Pressable>
-                </View>
-                <ListGroup inset={51} style={CARD_SHADOW}>
-                  {recent.map((t) => {
-                    const w = data.wallets.find((x) => x.id === t.walletId);
-                    const badge = w ? badgeForWallet(w.name, w.template, isDark) : null;
-                    return (
-                      <TxListRow
-                        key={t.id}
-                        tx={t}
-                        walletTag={w?.name}
-                        walletTagColor={w?.type === "gold" ? "#B08415" : badge?.color}
-                        hideAmount={hidden}
-                        onEdit={() => navigation.navigate("AddTransaction", { walletId: t.walletId, transactionId: t.id })}
-                        onDelete={() => deleteWithUndo([t.id])}
-                      />
-                    );
-                  })}
-                </ListGroup>
-              </>
-            ) : null}
+        {/* Pengeluaran per kategori bulan ini */}
+        {topCats.length > 0 ? (
+          <>
+            <Band className="mt-4" />
+            <SectionHeader title="Pengeluaran per kategori" action="Lihat" onAction={() => navigation.navigate("Budget")} />
+            <ListGroup flush inset={67}>
+              {topCats.map((c) => {
+                const pct = monthSummary.out > 0 ? Math.round((c.amount / monthSummary.out) * 100) : 0;
+                const count = monthSummary.countByCat.get(c.categoryKey) ?? 0;
+                return (
+                  <View key={c.categoryKey} className="min-h-[62px] flex-row items-center gap-3 px-5 py-2.5">
+                    <CategoryIcon category={c.categoryKey} size={38} />
+                    <View className="flex-1">
+                      <Text className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                        {categoryLabel(c.categoryKey, data.customCategories)}
+                      </Text>
+                      <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                        {pct}% · {count} transaksi
+                      </Text>
+                    </View>
+                    <Text style={TABULAR} className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                      {hidden ? "••••" : formatRupiah(c.amount).replace("Rp", "")}
+                    </Text>
+                  </View>
+                );
+              })}
+            </ListGroup>
           </>
         ) : null}
-      </CollapsingHeaderScreen>
+
+        {/* Transaksi terakhir */}
+        {recent.length > 0 ? (
+          <>
+            <Band />
+            <SectionHeader title="Transaksi terakhir" action="Lihat semua" onAction={() => navigation.navigate("Riwayat")} />
+            <ListGroup flush inset={67}>
+              {recent.map((t) => (
+                <TxListRow
+                  key={t.id}
+                  tx={t}
+                  walletTag={data.wallets.find((x) => x.id === t.walletId)?.name}
+                  hideAmount={hidden}
+                  onEdit={() => navigation.navigate("AddTransaction", { walletId: t.walletId, transactionId: t.id })}
+                  onDelete={() => deleteWithUndo([t.id])}
+                />
+              ))}
+            </ListGroup>
+          </>
+        ) : null}
+      </Screen>
+
+      <ActionMenu
+        visible={pdfMenuOpen}
+        onClose={() => setPdfMenuOpen(false)}
+        items={pdfWallets.map((w) => ({
+          label: `Impor ke ${w.name}`,
+          icon: "document-text",
+          onPress: () => {
+            setPdfMenuOpen(false);
+            navigation.navigate("ImportPdf", { walletId: w.id });
+          },
+        }))}
+      />
 
       {/* FAB catat transaksi — aksi paling sering; dompet dipilih di form */}
-      {data.wallets.length > 0 ? (
-        <Pressable
-          accessibilityLabel="Catat transaksi"
-          onPress={() => navigation.navigate("AddTransaction", {})}
-          style={{ bottom: 20 + (toastVisible ? TOAST_CLEARANCE : 0) }}
-          className="absolute right-5 h-[52px] w-[52px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85"
-        >
-          <Ionicons name="add" size={26} color="white" />
-        </Pressable>
-      ) : null}
+      <Pressable
+        accessibilityLabel="Catat transaksi"
+        onPress={() => navigation.navigate("AddTransaction", {})}
+        style={{ bottom: 20 + (toastVisible ? TOAST_CLEARANCE : 0) }}
+        className="absolute right-5 h-[54px] w-[54px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85 dark:bg-saldio-dark-blue"
+      >
+        <Ionicons name="add" size={28} color={isDark ? "#0B0C0D" : "#FFFFFF"} />
+      </Pressable>
     </View>
   );
 }
