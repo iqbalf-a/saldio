@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
+import { ListGroup } from "../components/ListGroup";
 import { MonthPicker } from "../components/MonthPicker";
 import { DonutChart } from "../components/charts/DonutChart";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -83,8 +84,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   );
 
   return (
-    <Screen>
-      <ScreenHeader title="Budget Kategori" />
+    <Screen header={<ScreenHeader title="Budget Kategori" />}>
 
       <View className="mb-4 flex-row items-center justify-between">
         <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
@@ -184,7 +184,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
         </View>
       )}
 
-      <View className="gap-2">
+      <ListGroup>
         {budgetCats.map((cat) => {
           const budget = budgets.find((b) => b.categoryKey === cat.key);
           const spent = spentMap[cat.key] ?? 0;
@@ -193,7 +193,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
           const over = limit > 0 && spent > limit;
 
           return (
-            <View key={cat.key} className="rounded-2xl bg-white dark:bg-saldio-dark-card p-3">
+            <View key={cat.key} className="px-3 py-2.5">
               <View className="flex-row items-center gap-3">
                 <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: cat.background }}>
                   <Ionicons name={cat.icon as keyof typeof Ionicons.glyphMap} size={18} color={cat.color} />
@@ -209,6 +209,26 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
                     {Math.round(pct)}%
                   </Text>
                 )}
+                <View className="flex-row gap-1.5">
+                  <Pressable
+                    hitSlop={8}
+                    onPress={() => startSet(cat.key)}
+                    className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
+                  >
+                    <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
+                      {budget ? "Edit" : "Atur"}
+                    </Text>
+                  </Pressable>
+                  {budget && (
+                    <Pressable
+                      hitSlop={8}
+                      onPress={() => removeCategoryBudget(cat.key)}
+                      className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
+                    >
+                      <Ionicons name="close" size={12} color="#E23B3B" />
+                    </Pressable>
+                  )}
+                </View>
               </View>
 
               {limit > 0 && (
@@ -219,29 +239,10 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
                   />
                 </View>
               )}
-
-              <View className="mt-2 flex-row justify-end gap-2">
-                <Pressable
-                  onPress={() => startSet(cat.key)}
-                  className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
-                >
-                  <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
-                    {budget ? "Edit" : "Atur"}
-                  </Text>
-                </Pressable>
-                {budget && (
-                  <Pressable
-                    onPress={() => removeCategoryBudget(cat.key)}
-                    className="h-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border px-2 active:opacity-70"
-                  >
-                    <Ionicons name="close" size={12} color="#E23B3B" />
-                  </Pressable>
-                )}
-              </View>
             </View>
           );
         })}
-      </View>
+      </ListGroup>
     </Screen>
   );
 }

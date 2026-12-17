@@ -210,11 +210,18 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
   };
 
   return (
-    <Screen>
+    <Screen
+      header={
+        step === 1 ? (
+          <ScreenHeader title="Impor Mutasi PDF" />
+        ) : step === 3 ? (
+          <ScreenHeader title="Tinjau Transaksi" onBack={reset} />
+        ) : undefined
+      }
+    >
       {/* Langkah 1 — pilih file */}
       {step === 1 && (
         <>
-          <ScreenHeader title="Impor Mutasi PDF" />
           <StepBar step={1} />
           <View className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4">
             <WalletBadge name={wallet.name} template={wallet.template} type={wallet.type} size={40} />
@@ -318,8 +325,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
       {/* Langkah 3 — tinjau */}
       {step === 3 && (
         <>
-          <ScreenHeader title="Tinjau Transaksi" onBack={reset} />
-          <Text className="-mt-3 mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
+          <Text className="mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
             {selectedCount} dipilih dari {rows.length} hasil ekstraksi
           </Text>
           {duplicateCount > 0 ? (

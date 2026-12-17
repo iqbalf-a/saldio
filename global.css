@@ -64,3 +64,9 @@
   --gradient-hero-from: #0F1B5E;
   --gradient-hero-to: #2A3FAF;
 }
+
+/* Web: kolom input sudah berada di wadah ber-latar, jadi garis fokus bawaan browser tidak perlu. */
+input:focus,
+textarea:focus {
+  outline: none;
+}

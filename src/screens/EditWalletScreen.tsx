@@ -60,8 +60,7 @@ export function EditWalletScreen({ route, navigation }: HomeScreenProps<"EditWal
   };
 
   return (
-    <Screen>
-      <ScreenHeader title="Edit Dompet" />
+    <Screen header={<ScreenHeader title="Edit Dompet" />}>
 
       <View className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4 mb-4">
         <View

@@ -11,24 +11,34 @@ interface ScreenProps {
   /** Scroll konten (default true) */
   scroll?: boolean;
   padded?: boolean;
+  /** Judul/header yang tetap di atas — tidak ikut scroll. */
+  header?: React.ReactNode;
+  /** Indeks anak langsung yang menempel di atas saat di-scroll (mis. label tanggal). */
+  stickyHeaderIndices?: number[];
+  /** Ruang kosong di bawah konten (mis. agar tidak tertutup tombol +). */
+  bottomInset?: number;
 }
 
 /** Wrapper layar: latar saldio-bg + safe area top. */
-export function Screen({ children, scroll = true, padded = true }: ScreenProps) {
+export function Screen({ children, scroll = true, padded = true, header, stickyHeaderIndices, bottomInset = 24 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const pad = padded ? "px-5" : "";
+  const fixedHeader = header ? <View className={`${pad} pb-1`}>{header}</View> : null;
   if (!scroll) {
     return (
       <View className={`flex-1 bg-saldio-bg dark:bg-saldio-dark-bg ${pad}`} style={{ paddingTop: insets.top + 14 }}>
+        {header}
         {children}
       </View>
     );
   }
   return (
     <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top + 14 }}>
+      {fixedHeader}
       <ScrollView
         className={`flex-1 ${pad}`}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: bottomInset }}
+        stickyHeaderIndices={stickyHeaderIndices}
         showsVerticalScrollIndicator={false}
       >
         {children}
@@ -52,6 +62,8 @@ export function ScreenHeader({ title, leading, right, onBack }: HeaderProps) {
   return (
     <View className="mb-4 flex-row items-center gap-3">
       <Pressable
+        hitSlop={6}
+        accessibilityLabel="Kembali"
         onPress={onBack ?? (() => navigation.goBack())}
         style={CARD_SHADOW}
         className="h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card active:opacity-70"

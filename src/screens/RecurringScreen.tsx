@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
+import { ListGroup } from "../components/ListGroup";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
 import { useConfirm } from "../components/ConfirmModal";
@@ -103,8 +104,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const canSubmit = !!title.trim() && parseInt(amount.replace(/\D/g, ""), 10) > 0 && !!walletId && validDate;
 
   return (
-    <Screen>
-      <ScreenHeader title="Transaksi Berulang" />
+    <Screen header={<ScreenHeader title="Transaksi Berulang" />}>
 
       <Text className="mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
         {recurring.length} transaksi aktif
@@ -244,7 +244,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
 
       {/* Daftar transaksi berulang */}
       {recurring.length > 0 && (
-        <View className="gap-2">
+        <View>
           {!isFormOpen && (
             <Pressable
               onPress={startAdd}
@@ -254,13 +254,14 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               <Text className="font-sans-semibold text-sm text-saldio-blue dark:text-saldio-dark-blue">Tambah Baru</Text>
             </Pressable>
           )}
+          <ListGroup>
           {recurring.map((r) => {
             const cat = cats.find((c) => c.key === r.category);
             const wallet = data.wallets?.find((w: Wallet) => w.id === r.walletId);
             return (
               <View
                 key={r.id}
-                className={`rounded-2xl bg-white dark:bg-saldio-surface p-3 ${!r.active ? "opacity-50" : ""}`}
+                className={`px-3 py-2.5 ${!r.active ? "opacity-50" : ""}`}
               >
                 <View className="flex-row items-center gap-3">
                   <View
@@ -294,12 +295,14 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
                       </Text>
                     </Pressable>
                     <Pressable
+                      hitSlop={8}
                       onPress={() => startEdit(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >
                       <Ionicons name="pencil" size={12} color="#64748B" />
                     </Pressable>
                     <Pressable
+                      hitSlop={8}
                       onPress={() => handleDelete(r)}
                       className="h-7 w-7 items-center justify-center rounded-lg bg-saldio-bg dark:bg-saldio-dark-bg active:opacity-70"
                     >
@@ -310,6 +313,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
               </View>
             );
           })}
+          </ListGroup>
         </View>
       )}
     </Screen>

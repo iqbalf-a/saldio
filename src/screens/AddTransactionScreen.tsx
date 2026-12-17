@@ -112,8 +112,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
   };
 
   return (
-    <Screen>
-      <ScreenHeader title={isEdit ? "Edit Transaksi" : isGold ? "Catat Transaksi Emas" : "Tambah Transaksi"} />
+    <Screen header={<ScreenHeader title={isEdit ? "Edit Transaksi" : isGold ? "Catat Transaksi Emas" : "Tambah Transaksi"} />}>
 
       {/* Pilih dompet (jika tidak dibuka dari dompet tertentu) */}
       {!route.params?.walletId ? (
