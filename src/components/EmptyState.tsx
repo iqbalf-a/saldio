@@ -31,7 +31,7 @@ export function EmptyState({
 }: Props) {
   const blue = useDarkColor("blue");
   const { isDark } = useTheme();
-  const iconColor = iconColorProp ?? (isDark ? '#9CA3AF' : '#8A94A6');
+  const iconColor = iconColorProp ?? (isDark ? '#9CA3AF' : '#7D828C');
   const iconBackground = iconBackgroundProp ?? (isDark ? '#2A3456' : '#EDF1F7');
   return (
     <View className="items-center rounded-3xl bg-white dark:bg-saldio-dark-card px-8 py-12">

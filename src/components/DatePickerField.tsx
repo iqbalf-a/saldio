@@ -27,7 +27,7 @@ export function DatePickerField({ value, onChange, accent = "blue" }: Props) {
   const accentBg = accent === "gold" ? "bg-saldio-gold dark:bg-saldio-dark-gold" : "bg-saldio-blue dark:bg-saldio-dark-blue";
   const accentText = accent === "gold" ? "text-saldio-gold-deep dark:text-saldio-dark-gold-deep" : "text-saldio-blue dark:text-saldio-dark-blue";
   const accentSoftBg = accent === "gold" ? "bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg" : "bg-saldio-sky dark:bg-saldio-dark-sky";
-  const accentColor = accent === "gold" ? "#8A6A10" : "#3D51E0";
+  const accentColor = accent === "gold" ? "#8A6A10" : "#2F45C8";
   const ink = useDarkColor("ink");
   const muted = useDarkColor("muted");
 

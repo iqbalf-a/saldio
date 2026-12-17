@@ -1,358 +1,301 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { Screen } from "../components/Screen";
-import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
 import { ListGroup } from "../components/ListGroup";
 import { WalletBadge } from "../components/WalletBadge";
 import { DonutChart } from "../components/charts/DonutChart";
+import { Sparkline } from "../components/charts/Sparkline";
 import { NetWorthTrendCard } from "../components/NetWorthTrendCard";
 import { EmptyState } from "../components/EmptyState";
-import { CategoryIcon } from "../components/CategoryIcon";
-import { currentYearMonth, formatGrams, formatRupiah, toYearMonth } from "../lib/format";
-import { categoryByKey } from "../lib/categories";
+import { ActionMenu } from "../components/ActionMenu";
+import { Band, FilterChip, SectionHeader, TABULAR } from "../components/Section";
+import { formatCompactRupiah, formatGrams, formatRupiah } from "../lib/format";
 import {
+  goldGrams,
   goldTotal,
   isIncludedInTotal,
+  latestGoldPrice,
   liquidTotal,
   netWorth,
   totalGoldGrams,
   walletBalance,
+  walletBalanceSeries,
 } from "../lib/balances";
+import { WALLET_TEMPLATES } from "../lib/templates";
+import { hapticLongPress } from "../lib/haptics";
+import { useDarkColor } from "../lib/darkColors";
+import { shadeOf } from "../lib/shades";
+import type { Wallet } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
-import { useTheme } from "../components/ThemeProvider";
 import type { MainTabsParamList } from "../navigation/types";
 
 type Nav = BottomTabNavigationProp<MainTabsParamList>;
 
-const DONUT_COLORS = ["#3D51E0", "#C9A227", "#8B5CF6", "#E8740C", "#94A3B8", "#16A34A", "#E23B3B", "#0EA5E9"];
+type Kind = "all" | "bank" | "cash" | "gold";
+const KINDS: { key: Kind; label: string }[] = [
+  { key: "all", label: "Semua" },
+  { key: "bank", label: "Bank" },
+  { key: "cash", label: "Tunai" },
+  { key: "gold", label: "Emas" },
+];
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Makanan: "#E86A33",
-  Transportasi: "#2F6BFF",
-  Belanja: "#8B5CF6",
-  Tagihan: "#D9A400",
-  Hiburan: "#E23B3B",
-  Gaji: "#16A34A",
-  Emas: "#B08415",
-  Lainnya: "#64748B",
-};
+function kindOf(w: Wallet): Exclude<Kind, "all"> {
+  if (w.type === "gold") return "gold";
+  if (w.type === "cash" || (w.template === "custom" && w.type !== "bank")) return "cash";
+  return "bank";
+}
 
-const GRADIENT_LIGHT = ["#1E2A78", "#3D51E0"] as const;
-const GRADIENT_DARK = ["#131B54", "#2A3BAA"] as const;
-
-function FinancialInsights({ data }: { data: import("../lib/types").AppData }) {
-  const currentYM = currentYearMonth();
-  const now = new Date();
-  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevYM = toYearMonth(prevDate.toISOString());
-
-  const currentMonthTxs = useMemo(
-    () => data.transactions.filter((t) => t.date.startsWith(currentYM)),
-    [data.transactions, currentYM]
-  );
-  const prevMonthTxs = useMemo(
-    () => data.transactions.filter((t) => t.date.startsWith(prevYM)),
-    [data.transactions, prevYM]
-  );
-
-  const currentMonth = useMemo(() => {
-    let income = 0;
-    let expense = 0;
-    for (const t of currentMonthTxs) {
-      if (t.type === "income") income += t.amount ?? 0;
-      else if (t.type === "expense") expense += t.amount ?? 0;
-    }
-    return { income, expense };
-  }, [currentMonthTxs]);
-
-  const prevMonth = useMemo(() => {
-    let income = 0;
-    let expense = 0;
-    for (const t of prevMonthTxs) {
-      if (t.type === "income") income += t.amount ?? 0;
-      else if (t.type === "expense") expense += t.amount ?? 0;
-    }
-    return { income, expense };
-  }, [prevMonthTxs]);
-
-  const categoryBreakdown = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const t of currentMonthTxs) {
-      if (t.type !== "expense") continue;
-      const cat = t.category || "Lainnya";
-      map.set(cat, (map.get(cat) ?? 0) + (t.amount ?? 0));
-    }
-    return [...map.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
-  }, [currentMonthTxs]);
-
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const dayOfMonth = now.getDate();
-  const avgDaily = dayOfMonth > 0 ? currentMonth.expense / dayOfMonth : 0;
-
-  const changePct = (curr: number, prev: number) => {
-    if (prev === 0) return curr > 0 ? null : null;
-    return Math.round(((curr - prev) / prev) * 1000) / 10;
-  };
-
-  const expenseChange = changePct(currentMonth.expense, prevMonth.expense);
-  const incomeChange = changePct(currentMonth.income, prevMonth.income);
-
-  return (
-    <View className="mt-4 rounded-2xl bg-white dark:bg-saldio-dark-card p-3.5">
-      <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Ringkasan Keuangan</Text>
-      <Text className="mt-0.5 font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Bulan ini</Text>
-
-      {/* Pemasukan vs Pengeluaran */}
-      <View className="mt-4 flex-row gap-3">
-        <View className="flex-1 rounded-2xl bg-saldio-green-bg dark:bg-saldio-dark-green-bg p-3.5">
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="arrow-down" size={12} color="#16A34A" />
-            <Text className="font-sans text-xs text-saldio-green dark:text-saldio-dark-green">Pemasukan</Text>
-          </View>
-          <Text className="mt-1 font-mono-semibold text-sm text-saldio-green dark:text-saldio-dark-green">
-            {formatRupiah(currentMonth.income)}
-          </Text>
-          {incomeChange !== null ? (
-            <Text className="mt-0.5 font-sans text-[10px] text-saldio-muted dark:text-saldio-dark-muted">
-              {incomeChange >= 0 ? "+" : ""}{String(incomeChange).replace(".", ",")}% vs bulan lalu
-            </Text>
-          ) : null}
-        </View>
-        <View className="flex-1 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-3.5">
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="arrow-up" size={12} color="#E23B3B" />
-            <Text className="font-sans text-xs text-saldio-red dark:text-saldio-dark-red">Pengeluaran</Text>
-          </View>
-          <Text className="mt-1 font-mono-semibold text-sm text-saldio-red dark:text-saldio-dark-red">
-            {formatRupiah(currentMonth.expense)}
-          </Text>
-          {expenseChange !== null ? (
-            <Text className="mt-0.5 font-sans text-[10px] text-saldio-muted dark:text-saldio-dark-muted">
-              {expenseChange >= 0 ? "+" : ""}{String(expenseChange).replace(".", ",")}% vs bulan lalu
-            </Text>
-          ) : null}
-        </View>
-      </View>
-
-      {/* Rata-rata pengeluaran harian */}
-      <View className="mt-3 flex-row items-center gap-2 rounded-2xl bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border p-3.5">
-        <Ionicons name="calendar" size={16} color="#5B6FE8" />
-        <View className="flex-1">
-          <Text className="font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft">Rata-rata pengeluaran harian</Text>
-          <Text className="mt-0.5 font-mono-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-            {formatRupiah(avgDaily)}
-          </Text>
-        </View>
-        <Text className="font-sans text-[10px] text-saldio-muted dark:text-saldio-dark-muted">
-          {dayOfMonth}/{daysInMonth} hari
-        </Text>
-      </View>
-
-      {/* Pengeluaran per kategori */}
-      {categoryBreakdown.length > 0 ? (
-        <View className="mt-4">
-          <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">Pengeluaran per kategori</Text>
-          <View className="mt-3 gap-2.5">
-            {categoryBreakdown.map(([cat, amount]) => {
-              const maxAmount = categoryBreakdown[0][1];
-              const pctBar = maxAmount > 0 ? (amount / maxAmount) * 100 : 0;
-              const catInfo = categoryByKey(cat, data.customCategories);
-              const color = CATEGORY_COLORS[cat] || catInfo.color;
-              return (
-                <View key={cat}>
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-2">
-                      <CategoryIcon category={cat} size={24} />
-                      <Text className="font-sans text-xs text-saldio-ink dark:text-saldio-dark-ink">{catInfo.label}</Text>
-                    </View>
-                    <Text className="font-mono-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">{formatRupiah(amount)}</Text>
-                  </View>
-                  <View className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-saldio-bg dark:bg-saldio-dark-bg dark:border-saldio-dark-border">
-                    <View className="h-full rounded-full" style={{ width: `${pctBar}%`, backgroundColor: color }} />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Selisih */}
-      <View className="mt-4 flex-row items-center justify-between rounded-2xl bg-saldio-sky dark:bg-saldio-dark-sky p-3.5">
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="wallet" size={16} color="#3D51E0" />
-          <Text className="font-sans text-xs text-saldio-blue dark:text-saldio-dark-blue">Selisih bulan ini</Text>
-        </View>
-        <Text
-          className={`font-mono-semibold text-sm ${
-            currentMonth.income - currentMonth.expense >= 0 ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
-          }`}
-        >
-          {formatRupiah(currentMonth.income - currentMonth.expense)}
-        </Text>
-      </View>
-    </View>
-  );
+function percent(value: number, base: number): string {
+  if (base <= 0) return "0%";
+  return `${String(Math.round((value / base) * 1000) / 10).replace(".", ",")}%`;
 }
 
 export function AssetsScreen() {
   const navigation = useNavigation<Nav>();
-  const { data } = useAppData();
-  const { isDark } = useTheme();
+  const { data, moveWallet } = useAppData();
+  const blue = useDarkColor("blue");
+  const [kind, setKind] = useState<Kind>("all");
+  const [byType, setByType] = useState(false);
+  const [menuWalletId, setMenuWalletId] = useState<string | null>(null);
 
   const total = netWorth(data);
   const liquid = liquidTotal(data);
   const gold = goldTotal(data);
   const grams = totalGoldGrams(data);
+  const price = latestGoldPrice(data);
 
-  const composition = useMemo(() => {
-    return data.wallets
-      .map((w) => ({ wallet: w, value: walletBalance(data, w) }))
-      .sort((a, b) => b.value - a.value)
-      .map((x, i) => ({ ...x, color: DONUT_COLORS[i % DONUT_COLORS.length] }));
-  }, [data]);
-
-  /** Dompet yang benar-benar tampil di donut — dipakai juga untuk hitungan di tengah,
-   * agar cincin dan label "N dompet" selalu menggambarkan himpunan yang sama. */
-  const includedComposition = useMemo(
-    () => composition.filter((c) => isIncludedInTotal(c.wallet)),
-    [composition]
+  const rows = useMemo(
+    () =>
+      data.wallets.map((w) => {
+        const series = walletBalanceSeries(data, w, 30);
+        const value = walletBalance(data, w);
+        const start = series[0] ?? value;
+        return { wallet: w, value, series, change: value - start, start };
+      }),
+    [data]
   );
 
-  // Sertakan tahun pada label bulan begitu rentang melewati setahun,
-  // supaya mis. "Jul" tahun ini tidak ambigu dengan "Jul" tahun lalu.
+  const slices = useMemo(() => {
+    if (byType) {
+      return [
+        { label: "Likuid", value: Math.max(liquid, 0) },
+        { label: "Emas", value: Math.max(gold, 0) },
+      ]
+        .filter((s) => s.value > 0)
+        .map((s, i) => ({ ...s, color: shadeOf(blue, i * 2) }));
+    }
+    return rows
+      .filter((r) => isIncludedInTotal(r.wallet) && r.value > 0)
+      .sort((a, b) => b.value - a.value)
+      .map((r, i) => ({ label: r.wallet.name, value: r.value, color: shadeOf(blue, i) }));
+  }, [byType, rows, liquid, gold, blue]);
+  const sliceBase = slices.reduce((s, x) => s + x.value, 0);
+  const excluded = data.wallets.filter((w) => !isIncludedInTotal(w));
 
-  const pct = (value: number) => {
-    if (total <= 0) return "0%";
-    const p = Math.round((value / total) * 1000) / 10;
-    return `${String(p).replace(".", ",")}%`;
-  };
+  const kindsPresent = KINDS.filter((k) => k.key === "all" || data.wallets.some((w) => kindOf(w) === k.key));
+  const activeKind = kindsPresent.some((k) => k.key === kind) ? kind : "all";
+  const visibleRows = rows.filter((r) => activeKind === "all" || kindOf(r.wallet) === activeKind);
 
-  /** Porsi likuid vs emas untuk bar di kartu atas (total ada di Beranda). */
-  const splitBase = Math.max(liquid, 0) + Math.max(gold, 0);
-  const splitPct = (value: number) =>
-    splitBase > 0 ? `${Math.round((Math.max(value, 0) / splitBase) * 100)}%` : "0%";
-
-  const title = (
-    <Text className="mb-4 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Semua Aset</Text>
+  const header = (
+    <View className="mb-2 flex-row items-center justify-between">
+      <Text className="font-sans-semibold text-[20px] text-saldio-ink dark:text-saldio-dark-ink">Aset</Text>
+      <Pressable
+        hitSlop={10}
+        accessibilityLabel="Tambah dompet"
+        onPress={() => navigation.navigate("Beranda", { screen: "AddWallet" })}
+        className="active:opacity-60"
+      >
+        <Ionicons name="add" size={26} color={blue} />
+      </Pressable>
+    </View>
   );
 
   if (data.wallets.length === 0) {
     return (
-      <Screen>
-        {title}
-        <EmptyState
-          icon="pie-chart"
-          iconColor="#5B6FE8"
-          iconBackground="#EAEFFB"
-          title="Belum ada aset"
-          description="Tambahkan dompet untuk melihat komposisi dan tren kekayaanmu."
-          actionLabel="Tambah Dompet"
-          onAction={() => navigation.navigate("Beranda", { screen: "AddWallet" })}
-        />
+      <Screen surface header={header}>
+        <View className="mt-6">
+          <EmptyState
+            icon="pie-chart"
+            title="Belum ada aset"
+            description="Tambahkan dompet untuk melihat komposisi dan tren kekayaanmu."
+            actionLabel="Tambah Dompet"
+            onAction={() => navigation.navigate("Beranda", { screen: "AddWallet" })}
+          />
+        </View>
       </Screen>
     );
   }
 
+  const subtitle = (w: Wallet): string => {
+    const outside = isIncludedInTotal(w) ? "" : " · di luar total";
+    if (w.type === "gold") {
+      const g = `${formatGrams(goldGrams(data, w), false)} g`;
+      return (price ? `${g} · ${formatRupiah(price.pricePerGram).replace("Rp", "")}/g` : `${g} · harga belum diatur`) + outside;
+    }
+    if (kindOf(w) === "cash") return "Manual" + outside;
+    return (WALLET_TEMPLATES.find((t) => t.key === w.template)?.label ?? "Bank") + outside;
+  };
+
+  const changeText = (change: number, start: number) => {
+    if (Math.round(change) === 0) return "0 (0%)";
+    const sign = change > 0 ? "+" : "−";
+    const pct = start > 0 ? ` (${sign}${String(Math.abs(Math.round((change / start) * 1000) / 10)).replace(".", ",")}%)` : "";
+    return `${sign}${formatCompactRupiah(Math.abs(change))}${pct}`;
+  };
+
+  const menuIndex = data.wallets.findIndex((w) => w.id === menuWalletId);
+  const move = (direction: "up" | "down") => {
+    moveWallet(data.wallets[menuIndex].id, direction);
+    setMenuWalletId(null);
+  };
+
   return (
-    <CollapsingHeaderScreen
-      title={title}
-      heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
-      heroTop={
-        <View className="flex-row justify-between">
-          <View>
-            <Text className="font-sans text-sm text-white/75">Aset Likuid</Text>
-            <Text className="mt-2 font-mono-bold text-lg text-white">{formatRupiah(liquid)}</Text>
-          </View>
-          <View className="items-end">
-            <Text className="font-sans text-sm text-white/75">🪙 Emas · {formatGrams(grams, false)} g</Text>
-            <Text className="mt-2 font-mono-bold text-lg text-white">{formatRupiah(gold)}</Text>
-          </View>
+    <Screen surface header={header}>
+      {/* Total */}
+      <Text className="mt-1 font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">
+        Total aset · {data.wallets.length} dompet
+      </Text>
+      <Text
+        style={TABULAR}
+        className="mt-1 font-sans-semibold text-[30px] leading-[38px] tracking-tight text-saldio-ink dark:text-saldio-dark-ink"
+      >
+        {formatRupiah(total)}
+      </Text>
+      <View className="mt-3.5 flex-row justify-between">
+        <View>
+          <Text className="font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">Likuid</Text>
+          <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">
+            {formatRupiah(liquid).replace("Rp", "")}
+          </Text>
         </View>
-      }
-      heroBottom={
-        <View className="mt-4">
-          <View className="h-1.5 flex-row overflow-hidden rounded-full bg-white/20">
-            <View style={{ flex: Math.max(liquid, 0) }} className="bg-white" />
-            <View style={{ flex: Math.max(gold, 0) }} className="bg-saldio-gold" />
-          </View>
-          <View className="mt-2 flex-row justify-between">
-            <Text className="font-sans text-xs text-white/70">{splitPct(liquid)} likuid</Text>
-            <Text className="font-sans text-xs text-white/70">{splitPct(gold)} emas</Text>
-          </View>
-        </View>
-      }
-    >
-      {/* Komposisi aset */}
-      <View className="rounded-2xl bg-white dark:bg-saldio-dark-card p-3.5">
-        <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Komposisi aset</Text>
-        <View className="mt-4 flex-row items-center gap-5">
-          <DonutChart
-            slices={includedComposition.map((c) => ({
-              label: c.wallet.name,
-              value: Math.max(c.value, 0),
-              color: c.color,
-            }))}
-            centerTop={String(includedComposition.length)}
-            centerBottom="dompet"
-          />
-          <View className="flex-1 gap-2.5">
-            {composition.map((c) => (
-              <View key={c.wallet.id} className="flex-row items-center gap-2">
-                <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: c.color }} />
-                <Text className="flex-1 font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
-                  {c.wallet.name}
-                  {!isIncludedInTotal(c.wallet) ? "  ·  di luar total" : ""}
-                </Text>
-                <Text className="font-mono-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">
-                  {!isIncludedInTotal(c.wallet) ? "—" : pct(c.value)}
-                </Text>
-              </View>
-            ))}
-          </View>
+        <View className="items-end">
+          <Text className="font-sans text-[14px] text-saldio-muted dark:text-saldio-dark-muted">
+            Emas · {formatGrams(grams, false)} g
+          </Text>
+          <Text style={TABULAR} className="mt-0.5 font-sans-semibold text-[16px] text-saldio-ink dark:text-saldio-dark-ink">
+            {formatRupiah(gold).replace("Rp", "")}
+          </Text>
         </View>
       </View>
 
-      {/* Tren kekayaan bersih */}
+      <Band className="mt-4" />
       <NetWorthTrendCard data={data} />
 
-      {/* Financial Insights */}
-      <FinancialInsights data={data} />
+      <Band className="mt-4" />
+      <SectionHeader
+        title="Komposisi"
+        action={byType ? "Per dompet" : "Per jenis"}
+        onAction={() => setByType((v) => !v)}
+      />
+      <View className="flex-row items-center gap-5 pb-4 pt-2">
+        <DonutChart
+          slices={slices}
+          size={128}
+          strokeWidth={16}
+          centerTop={String(slices.length)}
+          centerBottom={byType ? "jenis" : "dompet"}
+        />
+        <View className="flex-1">
+          {slices.map((s) => (
+            <View key={s.label} className="h-[26px] flex-row items-center gap-2">
+              <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} />
+              <Text className="flex-1 font-sans text-[13.5px] text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
+                {s.label}
+              </Text>
+              <Text style={TABULAR} className="font-sans-semibold text-[13.5px] text-saldio-ink dark:text-saldio-dark-ink">
+                {percent(s.value, sliceBase)}
+              </Text>
+            </View>
+          ))}
+          {!byType && excluded.length > 0 ? (
+            <Text className="mt-1 font-sans text-[12px] text-saldio-muted dark:text-saldio-dark-muted" numberOfLines={2}>
+              Di luar total: {excluded.map((w) => w.name).join(", ")}
+            </Text>
+          ) : null}
+        </View>
+      </View>
 
-      {/* Daftar dompet ringkas */}
-      <ListGroup inset={64} className="mt-4">
-        {composition.map((c) => (
+      <Band />
+      <SectionHeader title="Dompet" />
+      {kindsPresent.length > 2 ? (
+        <View className="flex-row flex-wrap gap-2 pb-3 pt-1">
+          {kindsPresent.map((k) => (
+            <FilterChip key={k.key} label={k.label} active={activeKind === k.key} onPress={() => setKind(k.key)} />
+          ))}
+        </View>
+      ) : null}
+      <ListGroup flush className="border-t border-saldio-border dark:border-saldio-dark-border">
+        {visibleRows.map(({ wallet: w, value, series, change, start }) => (
           <Pressable
-            key={c.wallet.id}
-            onPress={() =>
-              navigation.navigate("Beranda", {
-                screen: "WalletDetail",
-                params: { walletId: c.wallet.id },
-              })
-            }
-            className="flex-row items-center gap-3 px-4 py-3 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
+            key={w.id}
+            onPress={() => navigation.navigate("Beranda", { screen: "WalletDetail", params: { walletId: w.id } })}
+            onLongPress={() => {
+              hapticLongPress();
+              setMenuWalletId(w.id);
+            }}
+            accessibilityHint="Ketuk untuk detail, tekan lama untuk ubah urutan"
+            className="min-h-[66px] flex-row items-center gap-3 px-5 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"
           >
-            <WalletBadge
-              name={c.wallet.name}
-              template={c.wallet.template}
-              type={c.wallet.type}
-              size={40}
-            />
-            <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-              {c.wallet.name}
-            </Text>
-            <Text className="font-mono-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-              {formatRupiah(c.value)}
-            </Text>
-            <Ionicons name="chevron-forward" size={16} color="#8892A6" />
+            <WalletBadge name={w.name} template={w.template} type={w.type} size={38} />
+            <View className="flex-1">
+              <Text className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
+                {w.name}
+              </Text>
+              <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted" numberOfLines={1}>
+                {subtitle(w)}
+              </Text>
+            </View>
+            <Sparkline values={series} />
+            <View className="items-end">
+              <Text style={TABULAR} className="font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">
+                {formatRupiah(value).replace("Rp", "")}
+              </Text>
+              <Text
+                style={TABULAR}
+                className={`mt-0.5 font-sans text-[12.5px] ${
+                  Math.round(change) > 0
+                    ? "text-saldio-green dark:text-saldio-dark-green"
+                    : Math.round(change) < 0
+                    ? "text-saldio-red dark:text-saldio-dark-red"
+                    : "text-saldio-muted dark:text-saldio-dark-muted"
+                }`}
+              >
+                {changeText(change, start)}
+              </Text>
+            </View>
           </Pressable>
         ))}
       </ListGroup>
-    </CollapsingHeaderScreen>
+      <Text className="mt-3 font-sans text-[12px] text-saldio-muted dark:text-saldio-dark-muted">
+        Grafik & perubahan: 30 hari terakhir · tekan lama untuk ubah urutan
+      </Text>
+
+      <ActionMenu
+        visible={menuWalletId !== null}
+        onClose={() => setMenuWalletId(null)}
+        items={
+          menuIndex < 0
+            ? []
+            : [
+                ...(menuIndex > 0 ? [{ label: "Pindah ke atas", icon: "arrow-up", onPress: () => move("up") }] : []),
+                ...(menuIndex < data.wallets.length - 1
+                  ? [{ label: "Pindah ke bawah", icon: "arrow-down", onPress: () => move("down") }]
+                  : []),
+                {
+                  label: "Edit dompet",
+                  icon: "pencil",
+                  onPress: () => {
+                    const id = data.wallets[menuIndex].id;
+                    setMenuWalletId(null);
+                    navigation.navigate("Beranda", { screen: "EditWallet", params: { walletId: id } });
+                  },
+                },
+              ]
+        }
+      />
+    </Screen>
   );
 }

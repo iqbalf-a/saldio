@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { DatePickerField } from "../components/DatePickerField";
 import { ReceiptPicker } from "../components/ReceiptPicker";
 import { WalletBadge } from "../components/WalletBadge";
+import { useToast } from "../components/Toast";
+import { hapticSuccess } from "../lib/haptics";
 import { CATEGORIES, allCategories } from "../lib/categories";
 import { toISODate } from "../lib/format";
 import type { TransactionType } from "../lib/types";
@@ -62,11 +64,28 @@ function TypeToggle({
 export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"AddTransaction">) {
   const { data, addTransaction, updateTransaction } = useAppData();
   const { isDark } = useTheme();
+  const toast = useToast();
   const isEdit = !!route.params?.transactionId;
   const existingTx = isEdit ? data.transactions.find((t) => t.id === route.params.transactionId) : null;
   const wallets = data.wallets;
-  const [walletId, setWalletId] = useState(route.params?.walletId ?? existingTx?.walletId ?? wallets[0]?.id);
+  // Dibuka tanpa dompet tertentu (mis. dari tombol + di Beranda): pakai dompet
+  // non-emas dari transaksi manual terakhir, supaya pencatatan rutin cukup isi nominal.
+  const lastUsedWalletId = useMemo(() => {
+    for (let i = data.transactions.length - 1; i >= 0; i--) {
+      const t = data.transactions[i];
+      if (t.source === "manual" && wallets.some((w) => w.id === t.walletId && w.type !== "gold")) return t.walletId;
+    }
+    return wallets.find((w) => w.type !== "gold")?.id ?? wallets[0]?.id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [walletId, setWalletId] = useState(route.params?.walletId ?? existingTx?.walletId ?? lastUsedWalletId);
   const wallet = wallets.find((w) => w.id === walletId);
+  // Dompet terpilih di awal ditaruh paling depan agar chip-nya selalu terlihat.
+  const pickerWallets = useMemo(
+    () => [...wallets].sort((a, b) => (a.id === walletId ? -1 : b.id === walletId ? 1 : 0)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wallets]
+  );
   const isGold = wallet?.type === "gold";
 
   const [txType, setTxType] = useState<string>(existingTx?.type ?? (isGold ? "buy_gold" : "expense"));
@@ -105,9 +124,12 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
         };
     if (isEdit && existingTx) {
       updateTransaction(existingTx.id, txData);
+      toast({ message: "Perubahan tersimpan", icon: "checkmark-circle" });
     } else {
       addTransaction(txData);
+      toast({ message: `Tersimpan di ${wallet.name}`, icon: "checkmark-circle" });
     }
+    hapticSuccess();
     navigation.goBack();
   };
 
@@ -118,23 +140,33 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
       {!route.params?.walletId ? (
         <View className="mb-4">
           <Text className="mb-2 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Dompet</Text>
-          <View className="gap-2">
-            {wallets.map((w) => (
-              <Pressable
-                key={w.id}
-                onPress={() => {
-                  setWalletId(w.id);
-                  setTxType(w.type === "gold" ? "buy_gold" : "expense");
-                }}
-                className={`flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-3 ${
-                  w.id === walletId ? "border-2 border-saldio-blue" : "border-2 border-transparent"
-                }`}
-              >
-                <WalletBadge name={w.name} template={w.template} type={w.type} size={36} />
-                <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{w.name}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {pickerWallets.map((w) => {
+              const active = w.id === walletId;
+              return (
+                <Pressable
+                  key={w.id}
+                  onPress={() => {
+                    setWalletId(w.id);
+                    setTxType(w.type === "gold" ? "buy_gold" : "expense");
+                  }}
+                  accessibilityState={{ selected: active }}
+                  className={`flex-row items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 ${
+                    active ? "bg-saldio-blue" : "bg-white dark:bg-saldio-dark-card"
+                  }`}
+                >
+                  <WalletBadge name={w.name} template={w.template} type={w.type} size={26} />
+                  <Text
+                    className={`font-sans-semibold text-sm ${
+                      active ? "text-white" : "text-saldio-ink dark:text-saldio-dark-ink"
+                    }`}
+                  >
+                    {w.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
 
@@ -170,7 +202,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
             onChangeText={(v) => setGrams(v.replace(/[^0-9.,]/g, ""))}
             placeholder="0,5"
             keyboardType="decimal-pad"
-            placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+            placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
             className="font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
           />
         ) : (
@@ -181,7 +213,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
               onChangeText={(v) => setAmountInput(formatRupiahInput(v))}
               placeholder="0"
               keyboardType="decimal-pad"
-              placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+              placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
               className="flex-1 font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
             />
           </View>
@@ -219,7 +251,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
           value={note}
           onChangeText={setNote}
           placeholder={isGold ? "mis. Beli emas Pegadaian" : "mis. Makan siang warteg"}
-          placeholderTextColor={isDark ? '#9CA3AF' : '#8A94A6'}
+          placeholderTextColor={isDark ? '#9CA3AF' : '#7D828C'}
           className="font-sans text-base text-saldio-ink dark:text-saldio-dark-ink"
         />
       </View>

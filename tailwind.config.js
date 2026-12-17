@@ -17,6 +17,12 @@ module.exports = {
   theme: {
     spacing,
     extend: {
+      // Sudut lebih tegas: kartu & tombol tidak terlalu membulat.
+      borderRadius: {
+        xl: "10px",
+        "2xl": "12px",
+        "3xl": "14px",
+      },
       // Skala tipografi kompak — layar HP terasa lega, sesuai arah desain
       fontSize: {
         xs: ["11px", { lineHeight: "15px" }],
@@ -30,17 +36,17 @@ module.exports = {
       colors: {
         saldio: {
           // Light mode (default)
-          navy: "#1E2A78",
-          blue: "#3D51E0",
-          sky: "#EAEFFB",
-          bg: "#F1F4F9",
-          ink: "#101736",
-          muted: "#8A94A6",
-          soft: "#64748B",
-          border: "#E6EAF2",
-          green: "#16A34A",
-          "green-bg": "#E7F6EC",
-          red: "#E23B3B",
+          navy: "#2433A0",
+          blue: "#2F45C8",
+          sky: "#EDF0FC",
+          bg: "#F4F5F7",
+          ink: "#15171C",
+          muted: "#7D828C",
+          soft: "#5C616B",
+          border: "#EBECEF",
+          green: "#0E8A4E",
+          "green-bg": "#E6F4EC",
+          red: "#D23B2F",
           "red-bg": "#FDECEC",
           gold: "#B08415",
           "gold-deep": "#8A6A10",
@@ -48,25 +54,25 @@ module.exports = {
           "gold-ink": "#6B5308",
           // Dark mode overrides — pakai dengan dark: prefix
           // Contoh: dark:bg-saldio-darkBg, dark:text-saldio-darkInk
-          "dark-bg": "#0F1123",
-          "dark-card": "#181E36",
-          "dark-ink": "#E8ECF4",
-          "dark-muted": "#8892A6",
-          "dark-soft": "#6B7589",
-          "dark-border": "#1E2540",
-          "dark-sky": "#1C2541",
-          "dark-blue": "#5B6FE8",
-          "dark-navy": "#0F1B5E",
-          "dark-red": "#F06060",
+          "dark-bg": "#0B0C0D",
+          "dark-card": "#131416",
+          "dark-ink": "#EEEFF1",
+          "dark-muted": "#8A8F98",
+          "dark-soft": "#B4B8BF",
+          "dark-border": "#24262A",
+          "dark-sky": "#1C2036",
+          "dark-blue": "#8A9BFF",
+          "dark-navy": "#1C2036",
+          "dark-red": "#F06A5E",
           "dark-red-bg": "#3D1515",
-          "dark-green": "#3DCE7E",
+          "dark-green": "#2FBF77",
           "dark-green-bg": "#1A3D2A",
           "dark-gold": "#D4A843",
           "dark-gold-deep": "#B8923E",
           "dark-gold-bg": "#2E2610",
           "dark-gold-ink": "#C4A44A",
-          // Alias: dark:bg-saldio-surface → dark-card (#181E36)
-          "surface": "#181E36",
+          // Alias: dark:bg-saldio-surface → dark-card (#131416)
+          "surface": "#131416",
         },
       },
       fontFamily: {

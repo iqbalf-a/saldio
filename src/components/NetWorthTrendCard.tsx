@@ -10,6 +10,8 @@ import {
 } from "../lib/format";
 import { monthsOfHistory, netWorthTrend, type NetWorthPoint } from "../lib/balances";
 import type { AppData } from "../lib/types";
+import { FilterChip, SectionHeader, TABULAR } from "./Section";
+import { useDarkColor } from "../lib/darkColors";
 
 type Series = "value" | "liquid" | "gold";
 /** Jumlah bulan, atau 0 = sejak data pertama. */
@@ -23,10 +25,10 @@ const PERIODS: { key: Period; label: string }[] = [
   { key: 0, label: "Semua" },
 ];
 
-const SERIES: { key: Series; label: string; color: string }[] = [
-  { key: "value", label: "Total", color: "#7C5CF6" },
-  { key: "liquid", label: "Likuid", color: "#0EA5E9" },
-  { key: "gold", label: "Emas", color: "#D4A017" },
+const SERIES: { key: Series; label: string }[] = [
+  { key: "value", label: "Total" },
+  { key: "liquid", label: "Likuid" },
+  { key: "gold", label: "Emas" },
 ];
 
 const PREF_KEY = "saldio-trend-pref";
@@ -57,29 +59,7 @@ function savePref(pref: Pref) {
   } catch {}
 }
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      hitSlop={4}
-      className={`rounded-full px-2.5 py-1 active:opacity-70 ${
-        active ? "bg-saldio-ink dark:bg-saldio-dark-ink" : "bg-transparent"
-      }`}
-    >
-      <Text
-        className={`font-sans-semibold text-xs ${
-          active ? "text-white dark:text-saldio-dark-bg" : "text-saldio-muted dark:text-saldio-dark-muted"
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Kartu tren kekayaan bersih: pilih periode & komponen, ringkasan perubahan, grafik interaktif. */
+/** Bagian tren kekayaan bersih: pilih komponen & periode, ringkasan perubahan, grafik interaktif. */
 export function NetWorthTrendCard({ data }: { data: AppData }) {
   const [pref, setPref] = useState<Pref>(loadPref);
   const update = (patch: Partial<Pref>) => {
@@ -90,7 +70,7 @@ export function NetWorthTrendCard({ data }: { data: AppData }) {
 
   const hasGold = data.wallets.some((w) => w.type === "gold");
   const series = hasGold ? pref.series : "value";
-  const meta = SERIES.find((s) => s.key === series)!;
+  const blue = useDarkColor("blue");
 
   const months = pref.period === 0 ? Math.min(monthsOfHistory(data), MAX_MONTHS) : pref.period;
   const trend: NetWorthPoint[] = useMemo(() => netWorthTrend(data, months), [data, months]);
@@ -105,43 +85,48 @@ export function NetWorthTrendCard({ data }: { data: AppData }) {
   const labelFn = months > 12 ? monthShortLabelWithYear : monthShortLabel;
 
   return (
-    <View className="mt-4 rounded-2xl bg-white dark:bg-saldio-dark-card p-3.5">
-      <View className="flex-row items-center justify-between">
-        <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Tren kekayaan</Text>
-        <View className="flex-row rounded-full bg-saldio-bg dark:bg-saldio-dark-bg p-0.5">
-          {PERIODS.map((p) => (
-            <Chip key={p.key} label={p.label} active={pref.period === p.key} onPress={() => update({ period: p.key })} />
-          ))}
+    <View>
+      <SectionHeader title="Tren kekayaan" />
+      {hasGold ? (
+        <View className="-mx-5 flex-row gap-6 border-b border-saldio-border px-5 dark:border-saldio-dark-border">
+          {SERIES.map((s) => {
+            const active = series === s.key;
+            return (
+              <Pressable
+                key={s.key}
+                onPress={() => update({ series: s.key })}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                hitSlop={6}
+                className={`pb-2.5 pt-1 ${active ? "border-b-2 border-saldio-blue dark:border-saldio-dark-blue" : ""}`}
+                style={{ marginBottom: -1 }}
+              >
+                <Text
+                  className={`font-sans-medium text-[14px] ${
+                    active ? "text-saldio-ink dark:text-saldio-dark-ink" : "text-saldio-muted dark:text-saldio-dark-muted"
+                  }`}
+                >
+                  {s.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-      </View>
+      ) : null}
 
-      {hasGold && (
-        <View className="mt-2 flex-row gap-1">
-          {SERIES.map((s) => (
-            <Pressable
-              key={s.key}
-              onPress={() => update({ series: s.key })}
-              accessibilityRole="button"
-              accessibilityState={{ selected: series === s.key }}
-              className={`flex-row items-center gap-1.5 rounded-full border px-2.5 py-1 active:opacity-70 ${
-                series === s.key
-                  ? "border-saldio-ink dark:border-saldio-dark-ink"
-                  : "border-saldio-border dark:border-saldio-dark-border"
-              }`}
-            >
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
-              <Text className="font-sans-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">{s.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-
-      <View className="mt-3">
-        <Text className="font-mono-semibold text-xl text-saldio-ink dark:text-saldio-dark-ink">{formatRupiah(last)}</Text>
-        <Text className={`mt-0.5 font-sans-medium text-xs ${up ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"}`}>
-          {up ? "▲" : "▼"} <Text className="font-mono-medium">{formatRupiah(Math.abs(delta))}</Text>
+      <View className="mt-3.5">
+        <Text style={TABULAR} className="font-sans-semibold text-[20px] text-saldio-ink dark:text-saldio-dark-ink">
+          {formatRupiah(last)}
+        </Text>
+        <Text
+          style={TABULAR}
+          className={`mt-0.5 font-sans-medium text-[13.5px] ${
+            up ? "text-saldio-green dark:text-saldio-dark-green" : "text-saldio-red dark:text-saldio-dark-red"
+          }`}
+        >
+          {up ? "▲" : "▼"} {formatRupiah(Math.abs(delta)).replace("Rp", "")}
           {pctChange !== null ? ` (${up ? "+" : "−"}${Math.abs(pctChange).toFixed(1).replace(".", ",")}%)` : ""}
-          <Text className="text-saldio-muted dark:text-saldio-dark-muted"> sejak {formatMonthLabel(trend[0]?.yearMonth ?? "")}</Text>
+          <Text className="font-sans text-saldio-muted dark:text-saldio-dark-muted"> sejak {formatMonthLabel(trend[0]?.yearMonth ?? "")}</Text>
         </Text>
       </View>
 
@@ -150,15 +135,23 @@ export function NetWorthTrendCard({ data }: { data: AppData }) {
           values={values}
           labels={trend.map((t) => labelFn(t.yearMonth))}
           tooltipLabels={trend.map((t) => formatMonthLabel(t.yearMonth))}
-          height={160}
-          color={meta.color}
+          height={150}
+          color={blue}
           formatAxis={formatCompactRupiah}
           formatValue={formatRupiah}
         />
       </View>
-      <Text className="mt-2 font-sans text-[11px] text-saldio-muted dark:text-saldio-dark-muted">
-        Nilai akhir tiap bulan · sentuh/geser grafik untuk detail
-      </Text>
+      <View className="mt-3 flex-row flex-wrap gap-2">
+        {PERIODS.map((p) => (
+          <FilterChip
+            key={p.key}
+            label={p.label}
+            active={pref.period === p.key}
+            onPress={() => update({ period: p.key })}
+            accessibilityLabel={`Periode ${p.label}`}
+          />
+        ))}
+      </View>
     </View>
   );
 }

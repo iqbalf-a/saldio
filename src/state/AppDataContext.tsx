@@ -39,6 +39,8 @@ interface AppDataState {
   deleteTransactionsByBatch: (batchId: string) => void;
   /** Hapus banyak transaksi sekaligus by id (mode pilih-banyak di Detail Dompet). */
   deleteTransactions: (ids: string[]) => void;
+  /** Kembalikan transaksi yang baru dihapus ke posisi semula (untuk "Urungkan"). */
+  restoreTransactions: (items: Array<{ tx: Transaction; index: number }>) => void;
   addGoldPrice: (entry: GoldPriceEntry) => void;
   deleteGoldPrice: (date: string) => void;
   deleteWallet: (walletId: string) => void;
@@ -367,6 +369,21 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [persist]
   );
 
+  const restoreTransactions = useCallback(
+    (items: Array<{ tx: Transaction; index: number }>) => {
+      persist((prev) => {
+        const existing = new Set(prev.transactions.map((t) => t.id));
+        const next = [...prev.transactions];
+        for (const { tx, index } of [...items].sort((a, b) => a.index - b.index)) {
+          if (existing.has(tx.id)) continue;
+          next.splice(Math.min(index, next.length), 0, tx);
+        }
+        return { ...prev, transactions: next };
+      });
+    },
+    [persist]
+  );
+
   const updateWallet = useCallback(
     (id: string, wallet: Partial<Wallet>) => {
       persist((prev) => ({
@@ -669,6 +686,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       deleteTransactionsBySource,
       deleteTransactionsByBatch,
       deleteTransactions,
+      restoreTransactions,
       addGoldPrice,
       deleteGoldPrice,
       deleteWallet,
@@ -686,7 +704,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       clearLocalData,
       replaceAll,
     }),
-    [data, loading, lastSyncTimestamp, authError, clearAuthError, syncError, manualSync, conflictRemote, resolveConflict, addWallet, updateWallet, addTransaction, addTransactions, updateTransaction, deleteTransaction, deleteTransactionsBySource, deleteTransactionsByBatch, deleteTransactions, addGoldPrice, deleteGoldPrice, deleteWallet, moveWallet, addCustomCategory, updateCustomCategory, removeCustomCategory, addRecurring, updateRecurring, removeRecurring, generateDueRecurring, setCategoryBudget, removeCategoryBudget, resetAll, clearLocalData, replaceAll]
+    [data, loading, lastSyncTimestamp, authError, clearAuthError, syncError, manualSync, conflictRemote, resolveConflict, addWallet, updateWallet, addTransaction, addTransactions, updateTransaction, deleteTransaction, deleteTransactionsBySource, deleteTransactionsByBatch, deleteTransactions, restoreTransactions, addGoldPrice, deleteGoldPrice, deleteWallet, moveWallet, addCustomCategory, updateCustomCategory, removeCustomCategory, addRecurring, updateRecurring, removeRecurring, generateDueRecurring, setCategoryBudget, removeCategoryBudget, resetAll, clearLocalData, replaceAll]
   );
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

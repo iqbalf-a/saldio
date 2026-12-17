@@ -16,18 +16,17 @@ interface Props {
 export function MonthPicker({ value, options, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const list = options.length > 0 ? options : [value];
-  const ink = useDarkColor("ink");
-  const soft = useDarkColor("soft");
   const blue = useDarkColor("blue");
   return (
     <>
       <Pressable
         hitSlop={6}
         onPress={() => setOpen(true)}
-        className="flex-row items-center gap-1 rounded-full bg-white dark:bg-saldio-dark-card px-4 py-2 active:opacity-70"
+        accessibilityLabel={`Bulan: ${formatMonthLabel(value)}`}
+        className="flex-row items-center gap-1 rounded-full border border-saldio-blue px-3.5 py-1.5 active:opacity-70 dark:border-saldio-dark-blue"
       >
-        <Text className="font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">{formatMonthLabel(value)}</Text>
-        <Ionicons name="chevron-down" size={14} color={soft} />
+        <Text className="font-sans-medium text-[13px] text-saldio-blue dark:text-saldio-dark-blue">{formatMonthLabel(value)}</Text>
+        <Ionicons name="chevron-down" size={13} color={blue} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 justify-center bg-black/40 px-8" onPress={() => setOpen(false)}>
@@ -41,7 +40,7 @@ export function MonthPicker({ value, options, onChange }: Props) {
                     onChange(item);
                     setOpen(false);
                   }}
-                  className={`flex-row items-center justify-between rounded-2xl px-4 py-3.5 active:bg-saldio-bg dark:bg-saldio-dark-bg dark:active:bg-saldio-dark-bg ${
+                  className={`flex-row items-center justify-between rounded-xl px-4 py-3.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg ${
                     item === value ? "bg-saldio-sky dark:bg-saldio-dark-sky" : ""
                   }`}
                 >

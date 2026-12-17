@@ -4,8 +4,8 @@ import { formatCompactRupiah, toISODate } from "../../lib/format";
 import { useDarkColor } from "../../lib/darkColors";
 
 const WEEKDAYS_MIN = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const GREEN = "#16A34A";
-const RED = "#E23B3B";
+const GREEN = "#0E8A4E";
+const RED = "#D23B2F";
 
 interface Props {
   /** "2026-07" */
@@ -72,7 +72,7 @@ export function ExpenseCalendar({ yearMonth, dailyTotals, selectedDate, onSelect
                   style={{
                     backgroundColor: bg,
                     borderWidth: isSelected ? 2 : isToday ? 1 : 0,
-                    borderColor: "#3D51E0",
+                    borderColor: "#2F45C8",
                   }}
                 >
                   <Text

@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { badgeForWallet } from "../lib/templates";
 import { useTheme } from "./ThemeProvider";
+import { useDarkColor } from "../lib/darkColors";
 import type { WalletTemplateKey, WalletType } from "../lib/types";
 
 interface Props {
@@ -12,41 +13,25 @@ interface Props {
   size?: number;
 }
 
-/** Badge inisial berwarna berbentuk lingkaran; dompet emas memakai "Em". */
+/**
+ * Lingkaran netral berisi inisial bank; tunai & emas memakai ikon garis.
+ * Sengaja tanpa warna merek supaya daftar tetap tenang.
+ */
 export function WalletBadge({ name, template, type, size = 40 }: Props) {
   const { isDark } = useTheme();
-  if (type === "gold") {
+  const soft = useDarkColor("soft");
+  const circle = "items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg";
+  if (type === "gold" || type === "cash" || (template === "custom" && type !== "bank")) {
     return (
-      <View
-        className="items-center justify-center rounded-full bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg"
-        style={{ width: size, height: size }}
-      >
-        <Text className="font-sans-bold" style={{ color: "#B08415", fontSize: size * 0.34 }}>
-          Em
-        </Text>
-      </View>
-    );
-  }
-  if (type === "cash" || (template === "custom" && type !== "bank")) {
-    return (
-      <View
-        className="items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg"
-        style={{ width: size, height: size }}
-      >
-        <Ionicons name="cash" size={size * 0.45} color="#64748B" />
+      <View className={circle} style={{ width: size, height: size }}>
+        <Ionicons name={type === "gold" ? "server-outline" : "cash-outline"} size={size * 0.46} color={soft} />
       </View>
     );
   }
   const badge = badgeForWallet(name, template, isDark);
   return (
-    <View
-      className="items-center justify-center rounded-full"
-      style={{ width: size, height: size, backgroundColor: badge.background }}
-    >
-      <Text
-        className="font-sans-bold"
-        style={{ color: badge.color, fontSize: size * 0.34 }}
-      >
+    <View className={circle} style={{ width: size, height: size }}>
+      <Text className="font-sans-semibold" style={{ color: soft, fontSize: size * 0.34 }}>
         {badge.initials}
       </Text>
     </View>

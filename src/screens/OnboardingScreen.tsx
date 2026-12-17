@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { useDarkColor } from "../lib/darkColors";
 import { Ionicons } from "@expo/vector-icons";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
@@ -16,6 +16,7 @@ WebBrowser.maybeCompleteAuthSession();
 export function OnboardingScreen() {
   const { signIn, signInOffline, signInGuest } = useAuth();
   const { replaceAll } = useAppData();
+  const blue = useDarkColor("blue");
 
   const enterGuestMode = () => {
     replaceAll(buildDemoData());
@@ -52,33 +53,28 @@ export function OnboardingScreen() {
   }, [response, signIn]);
 
   return (
-    <Screen scroll={false}>
+    <Screen surface scroll={false}>
       <View className="flex-1 justify-center">
-        <LinearGradient
-          colors={["#1E2A78", "#3D51E0"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 28, padding: 28, marginBottom: 32 }}
-        >
-          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/15 dark:bg-saldio-surface/15">
-            <Ionicons name="wallet" size={28} color="white" />
+        <View className="mb-8">
+          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-saldio-sky dark:bg-saldio-dark-sky">
+            <Ionicons name="wallet-outline" size={28} color={blue} />
           </View>
-          <Text className="mt-5 font-sans-bold text-3xl text-white">Saldio</Text>
-          <Text className="mt-2 font-sans text-base leading-6 text-white/80">
+          <Text className="mt-5 font-sans-bold text-[32px] leading-[38px] text-saldio-ink dark:text-saldio-dark-ink">Saldio</Text>
+          <Text className="mt-2 font-sans text-[15px] leading-6 text-saldio-soft dark:text-saldio-dark-soft">
             Catat semua dompet, rekening bank, dan emasmu di satu tempat. Data tersimpan di Google
             Drive milikmu — Saldio tidak punya server sendiri.
           </Text>
-        </LinearGradient>
+        </View>
 
         <View className="gap-3">
-          <View className="flex-row items-start gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4">
-            <Ionicons name="document-text" size={20} color="#3D51E0" />
+          <View className="flex-row items-start gap-3 rounded-xl border border-saldio-border p-4 dark:border-saldio-dark-border">
+            <Ionicons name="document-text-outline" size={20} color={blue} />
             <Text className="flex-1 font-sans text-sm leading-5 text-saldio-soft dark:text-saldio-dark-soft">
               Impor mutasi PDF dari BCA, Mandiri, dan Bank Jago — diproses di perangkatmu.
             </Text>
           </View>
-          <View className="flex-row items-start gap-3 rounded-2xl bg-white dark:bg-saldio-surface p-4">
-            <Ionicons name="shield-checkmark" size={20} color="#16A34A" />
+          <View className="flex-row items-start gap-3 rounded-xl border border-saldio-border p-4 dark:border-saldio-dark-border">
+            <Ionicons name="shield-checkmark-outline" size={20} color={blue} />
             <Text className="flex-1 font-sans text-sm leading-5 text-saldio-soft dark:text-saldio-dark-soft">
               Login dengan Google agar datamu ikut ke mana pun, tersimpan aman di Drive-mu sendiri.
             </Text>
@@ -104,7 +100,7 @@ export function OnboardingScreen() {
           onPress={enterGuestMode}
           className="mt-3 h-14 flex-row items-center justify-center gap-2 rounded-full border border-saldio-border dark:border-saldio-dark-border bg-white dark:bg-saldio-surface active:opacity-80"
         >
-          <Ionicons name="eye" size={16} color="#3D51E0" />
+          <Ionicons name="eye" size={16} color="#2F45C8" />
           <Text className="font-sans-semibold text-base text-saldio-blue">
             Lihat Mode Tamu (data contoh)
           </Text>

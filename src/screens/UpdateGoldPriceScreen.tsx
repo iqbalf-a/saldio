@@ -48,7 +48,7 @@ export function UpdateGoldPriceScreen({ navigation }: HomeScreenProps<"UpdateGol
             onChangeText={(v) => setPriceDigits(digitsOnly(v))}
             placeholder="1.485.000"
             keyboardType="number-pad"
-            placeholderTextColor="#8A94A6"
+            placeholderTextColor="#7D828C"
             className="flex-1 font-mono-semibold text-2xl text-saldio-ink dark:text-saldio-dark-ink"
           />
         </View>
@@ -67,7 +67,7 @@ export function UpdateGoldPriceScreen({ navigation }: HomeScreenProps<"UpdateGol
 
       {dateExists ? (
         <View className="mt-3 flex-row items-start gap-2 rounded-2xl bg-saldio-red-bg dark:bg-saldio-dark-red-bg p-4">
-          <Ionicons name="alert-circle" size={16} color="#E23B3B" />
+          <Ionicons name="alert-circle" size={16} color="#D23B2F" />
           <Text className="flex-1 font-sans text-xs leading-4 text-saldio-red dark:text-saldio-dark-red">
             Harga untuk tanggal ini sudah ada. Pilih tanggal lain atau perbarui entri yang sudah ada.
           </Text>

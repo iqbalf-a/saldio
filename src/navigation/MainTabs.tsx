@@ -30,7 +30,7 @@ function HomeStackNavigator() {
     <HomeStack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: isDark ? "#0F1123" : "#F1F4F9" },
+        contentStyle: { backgroundColor: isDark ? "#0B0C0D" : "#F4F5F7" },
       }}
     >
       <HomeStack.Screen name="Home" component={HomeScreen} />
@@ -50,7 +50,7 @@ function HomeStackNavigator() {
 
 const TAB_ICONS: Record<keyof MainTabsParamList, string> = {
   Beranda: "home",
-  Riwayat: "time",
+  Riwayat: "list",
   Aset: "pie-chart",
   Profil: "person",
 };
@@ -62,25 +62,26 @@ export function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: isDark ? "#5B6FE8" : "#3D51E0",
-        tabBarInactiveTintColor: isDark ? "#8892A6" : "#8A94A6",
+        tabBarActiveTintColor: isDark ? "#8A9BFF" : "#2F45C8",
+        tabBarInactiveTintColor: isDark ? "#5A5F68" : "#A9ADB5",
         tabBarStyle: {
-          backgroundColor: isDark ? "#181E36" : "#FFFFFF",
-          borderTopColor: isDark ? "#1E2540" : "#E6EAF2",
+          backgroundColor: isDark ? "#131416" : "#FFFFFF",
+          borderTopColor: isDark ? "#24262A" : "#EBECEF",
           height: 66,
-          paddingTop: 7,
+          paddingTop: 6,
           paddingBottom: 10,
           transition: "background-color 0.3s ease, border-color 0.3s ease",
         },
         tabBarLabelStyle: {
           fontFamily: "Geist_500Medium",
-          fontSize: 10,
+          fontSize: 11,
+          lineHeight: 14,
           transition: "color 0.3s ease",
         },
         tabBarIcon: ({ color, focused }) => (
           <Ionicons
             name={(focused ? TAB_ICONS[route.name] : `${TAB_ICONS[route.name]}-outline`) as never}
-            size={20}
+            size={21}
             color={color}
           />
         ),

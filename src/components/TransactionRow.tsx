@@ -55,8 +55,8 @@ export function TransactionRow({ tx, walletTag, walletTagColor }: Props) {
         </Text>
         <View className="mt-1 flex-row items-center gap-1.5">
           {walletTag ? (
-            <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: (walletTagColor ?? "#64748B") + "22" }}>
-              <Text className="font-sans-bold text-[10px]" style={{ color: walletTagColor ?? "#64748B" }}>
+            <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: (walletTagColor ?? "#5C616B") + "22" }}>
+              <Text className="font-sans-bold text-[10px]" style={{ color: walletTagColor ?? "#5C616B" }}>
                 {walletTag}
               </Text>
             </View>

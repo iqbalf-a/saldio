@@ -20,6 +20,7 @@ import {
 import { AuthProvider } from "./src/state/AuthContext";
 import { AppDataProvider, useAppData } from "./src/state/AppDataContext";
 import { ConfirmProvider, useConfirm } from "./src/components/ConfirmModal";
+import { ToastProvider } from "./src/components/Toast";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { Ionicons } from "@expo/vector-icons";
 import { isPinEnabled, isPinVerified, getCachedEncryptionKey } from "./src/lib/pin";
@@ -33,8 +34,8 @@ const theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    background: "#F1F4F9",
-    primary: "#3D51E0",
+    background: "#F4F5F7",
+    primary: "#2F45C8",
   },
 };
 
@@ -81,7 +82,7 @@ function ConflictResolver() {
         <Pressable className="w-full rounded-3xl bg-white p-6" onPress={() => {}}>
           <View className="items-center">
             <View className="h-14 w-14 items-center justify-center rounded-full bg-blue-50">
-              <Ionicons name="swap-horizontal" size={28} color="#3D51E0" />
+              <Ionicons name="swap-horizontal" size={28} color="#2F45C8" />
             </View>
           </View>
 
@@ -188,6 +189,7 @@ export default function App() {
       <AuthProvider>
         <AppDataProvider>
           <ConfirmProvider>
+            <ToastProvider>
             <PinGate>
               <AuthErrorHandler />
               <ConflictResolver />
@@ -197,6 +199,7 @@ export default function App() {
                 <RootNavigator />
               </NavigationContainer>
             </PinGate>
+            </ToastProvider>
           </ConfirmProvider>
         </AppDataProvider>
       </AuthProvider>

@@ -3,7 +3,6 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { CARD_SHADOW } from "../lib/ui";
 import { useDarkColor } from "../lib/darkColors";
 
 interface ScreenProps {
@@ -17,23 +16,37 @@ interface ScreenProps {
   stickyHeaderIndices?: number[];
   /** Ruang kosong di bawah konten (mis. agar tidak tertutup tombol +). */
   bottomInset?: number;
+  /**
+   * Latar putih (gelap: kartu) seperti halaman utama; bagian dipisah <Band />.
+   * Default: latar abu dengan kartu putih di atasnya.
+   */
+  surface?: boolean;
 }
 
 /** Wrapper layar: latar saldio-bg + safe area top. */
-export function Screen({ children, scroll = true, padded = true, header, stickyHeaderIndices, bottomInset = 24 }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = true,
+  padded = true,
+  header,
+  stickyHeaderIndices,
+  bottomInset = 24,
+  surface = false,
+}: ScreenProps) {
+  const bg = surface ? "bg-white dark:bg-saldio-dark-card" : "bg-saldio-bg dark:bg-saldio-dark-bg";
   const insets = useSafeAreaInsets();
   const pad = padded ? "px-5" : "";
   const fixedHeader = header ? <View className={`${pad} pb-1`}>{header}</View> : null;
   if (!scroll) {
     return (
-      <View className={`flex-1 bg-saldio-bg dark:bg-saldio-dark-bg ${pad}`} style={{ paddingTop: insets.top + 14 }}>
+      <View className={`flex-1 ${bg} ${pad}`} style={{ paddingTop: insets.top + 14 }}>
         {header}
         {children}
       </View>
     );
   }
   return (
-    <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top + 14 }}>
+    <View className={`flex-1 ${bg}`} style={{ paddingTop: insets.top + 14 }}>
       {fixedHeader}
       <ScrollView
         className={`flex-1 ${pad}`}
@@ -55,24 +68,23 @@ interface HeaderProps {
   onBack?: () => void;
 }
 
-/** Header dengan tombol kembali bulat putih, judul, dan aksi kanan. */
+/** Header dengan tombol kembali, judul, dan aksi kanan. */
 export function ScreenHeader({ title, leading, right, onBack }: HeaderProps) {
   const navigation = useNavigation();
   const ink = useDarkColor("ink");
   return (
     <View className="mb-4 flex-row items-center gap-3">
       <Pressable
-        hitSlop={6}
+        hitSlop={10}
         accessibilityLabel="Kembali"
         onPress={onBack ?? (() => navigation.goBack())}
-        style={CARD_SHADOW}
-        className="h-11 w-11 items-center justify-center rounded-2xl bg-white dark:bg-saldio-dark-card active:opacity-70"
+        className="-ml-1.5 h-9 w-9 items-center justify-center active:opacity-60"
       >
-        <Ionicons name="chevron-back" size={20} color={ink} />
+        <Ionicons name="chevron-back" size={24} color={ink} />
       </Pressable>
       {leading}
       {title ? (
-        <Text className="flex-1 font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
+        <Text className="flex-1 font-sans-semibold text-xl text-saldio-ink dark:text-saldio-dark-ink" numberOfLines={1}>
           {title}
         </Text>
       ) : (
