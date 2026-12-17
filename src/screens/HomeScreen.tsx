@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, type CompositeNavigationProp } from "@react-navigation/native";
@@ -9,6 +9,10 @@ import { ListGroup } from "../components/ListGroup";
 import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
 import { ActionMenu } from "../components/ActionMenu";
+import { TxListRow } from "../components/TxListRow";
+import { useConfirm } from "../components/ConfirmModal";
+import { categoryLabel } from "../lib/categories";
+import { toISODate } from "../lib/format";
 import { formatGrams, formatRupiah } from "../lib/format";
 import {
   goldGrams,
@@ -18,7 +22,7 @@ import {
   netWorth,
   walletBalance,
 } from "../lib/balances";
-import { WALLET_TEMPLATES, walletSupportsPdfImport } from "../lib/templates";
+import { WALLET_TEMPLATES, badgeForWallet, walletSupportsPdfImport } from "../lib/templates";
 import type { Wallet } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import { useAuth } from "../state/AuthContext";
@@ -50,13 +54,46 @@ const GRADIENT_DARK = ["#131B54", "#2A3BAA"] as const;
 
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { data, moveWallet, authError } = useAppData();
+  const { data, moveWallet, authError, deleteTransaction } = useAppData();
+  const confirm = useConfirm();
   const { profile } = useAuth();
   const [hidden, setHidden] = useState(false);
   const [walletMenuId, setWalletMenuId] = useState<string | null>(null);
   const { isDark } = useTheme();
 
   const total = netWorth(data);
+
+  // Ringkasan bulan berjalan + beberapa transaksi terakhir, supaya kondisi
+  // bulan ini terlihat tanpa pindah ke tab Riwayat.
+  const month = toISODate(new Date()).slice(0, 7);
+  const monthSummary = useMemo(() => {
+    let inn = 0;
+    let out = 0;
+    const spentByCat = new Map<string, number>();
+    for (const t of data.transactions) {
+      if (!t.date.startsWith(month)) continue;
+      if (t.type === "income") inn += t.amount ?? 0;
+      else if (t.type === "expense") {
+        out += t.amount ?? 0;
+        const key = t.category || "Lainnya";
+        spentByCat.set(key, (spentByCat.get(key) ?? 0) + (t.amount ?? 0));
+      }
+    }
+    const budgets = data.categoryBudgets ?? [];
+    const budgetLimit = budgets.reduce((sum, b) => sum + b.limit, 0);
+    const budgetSpent = budgets.reduce((sum, b) => sum + (spentByCat.get(b.categoryKey) ?? 0), 0);
+    return { inn, out, budgetLimit, budgetLeft: budgetLimit - budgetSpent };
+  }, [data.transactions, data.categoryBudgets, month]);
+
+  const recent = useMemo(
+    () =>
+      data.transactions
+        .map((t, i) => ({ t, i }))
+        .sort((a, b) => (a.t.date === b.t.date ? b.i - a.i : a.t.date < b.t.date ? 1 : -1))
+        .slice(0, 4)
+        .map((x) => x.t),
+    [data.transactions]
+  );
   const liquid = liquidTotal(data);
   const gold = goldTotal(data);
   const price = latestGoldPrice(data);
@@ -120,9 +157,15 @@ export function HomeScreen() {
         {/* Daftar dompet */}
         <View className="mb-3.5 mt-2 flex-row items-end justify-between">
           <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Dompet</Text>
-          <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
-            {data.wallets.length} dompet
-          </Text>
+          <Pressable
+            hitSlop={8}
+            accessibilityLabel="Tambah dompet"
+            onPress={() => navigation.navigate("AddWallet")}
+            className="flex-row items-center gap-1 active:opacity-70"
+          >
+            <Ionicons name="add" size={16} color="#3D51E0" />
+            <Text className="font-sans-semibold text-sm text-saldio-blue">Tambah</Text>
+          </Pressable>
         </View>
 
         {data.wallets.length === 0 ? (
@@ -203,15 +246,93 @@ export function HomeScreen() {
             })}
           </ListGroup>
         )}
+
+        {data.wallets.length > 0 ? (
+          <>
+            {/* Bulan ini */}
+            <Text className="mb-2.5 mt-6 font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Bulan ini</Text>
+            <View style={CARD_SHADOW} className="flex-row rounded-2xl bg-white dark:bg-saldio-dark-card px-4 py-3">
+              <View className="flex-1">
+                <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Masuk</Text>
+                <Text className="mt-0.5 font-mono-semibold text-sm text-saldio-green dark:text-saldio-dark-green">
+                  {mask(formatRupiah(monthSummary.inn))}
+                </Text>
+              </View>
+              <View className="flex-1">
+                <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Keluar</Text>
+                <Text className="mt-0.5 font-mono-semibold text-sm text-saldio-red dark:text-saldio-dark-red">
+                  {mask(formatRupiah(monthSummary.out))}
+                </Text>
+              </View>
+              {monthSummary.budgetLimit > 0 ? (
+                <Pressable
+                  className="flex-1 active:opacity-70"
+                  onPress={() => navigation.navigate("Budget")}
+                  accessibilityLabel="Buka budget kategori"
+                >
+                  <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">Sisa budget</Text>
+                  <Text
+                    className={`mt-0.5 font-mono-semibold text-sm ${
+                      monthSummary.budgetLeft < 0
+                        ? "text-saldio-red dark:text-saldio-dark-red"
+                        : "text-saldio-ink dark:text-saldio-dark-ink"
+                    }`}
+                  >
+                    {mask(formatRupiah(monthSummary.budgetLeft))}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* Transaksi terakhir */}
+            {recent.length > 0 ? (
+              <>
+                <View className="mb-2.5 mt-6 flex-row items-end justify-between">
+                  <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Transaksi terakhir</Text>
+                  <Pressable hitSlop={8} onPress={() => navigation.navigate("Riwayat")} className="active:opacity-70">
+                    <Text className="font-sans-semibold text-sm text-saldio-blue">Lihat semua</Text>
+                  </Pressable>
+                </View>
+                <ListGroup inset={51} style={CARD_SHADOW}>
+                  {recent.map((t) => {
+                    const w = data.wallets.find((x) => x.id === t.walletId);
+                    const badge = w ? badgeForWallet(w.name, w.template, isDark) : null;
+                    return (
+                      <TxListRow
+                        key={t.id}
+                        tx={t}
+                        walletTag={w?.name}
+                        walletTagColor={w?.type === "gold" ? "#B08415" : badge?.color}
+                        hideAmount={hidden}
+                        onEdit={() => navigation.navigate("AddTransaction", { walletId: t.walletId, transactionId: t.id })}
+                        onDelete={() =>
+                          confirm({
+                            title: "Hapus transaksi?",
+                            message: `"${t.note || categoryLabel(t.category, data.customCategories)}" akan dihapus permanen.`,
+                            confirmLabel: "Hapus",
+                            onConfirm: () => deleteTransaction(t.id),
+                          })
+                        }
+                      />
+                    );
+                  })}
+                </ListGroup>
+              </>
+            ) : null}
+          </>
+        ) : null}
       </CollapsingHeaderScreen>
 
-      {/* FAB tambah dompet */}
-      <Pressable
-        onPress={() => navigation.navigate("AddWallet")}
-        className="absolute bottom-6 right-5 h-[52px] w-[52px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85"
-      >
-        <Ionicons name="add" size={26} color="white" />
-      </Pressable>
+      {/* FAB catat transaksi — aksi paling sering; dompet dipilih di form */}
+      {data.wallets.length > 0 ? (
+        <Pressable
+          accessibilityLabel="Catat transaksi"
+          onPress={() => navigation.navigate("AddTransaction", {})}
+          className="absolute bottom-6 right-5 h-[52px] w-[52px] items-center justify-center rounded-full bg-saldio-blue shadow-lg active:opacity-85"
+        >
+          <Ionicons name="add" size={26} color="white" />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
