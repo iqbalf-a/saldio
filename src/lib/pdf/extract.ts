@@ -49,29 +49,52 @@ export async function extractPdfLines(uri: string, password?: string): Promise<E
     const page = await doc.getPage(p);
     const content = await page.getTextContent();
 
-    // Rekonstruksi baris: kelompokkan item teks berdasarkan posisi Y,
-    // lalu urutkan per baris berdasarkan X.
-    const rows = new Map<number, Array<{ x: number; str: string }>>();
-    for (const item of content.items as Array<{ str: string; transform: number[] }>) {
-      if (!item.str || !item.str.trim()) continue;
-      const y = Math.round(item.transform[5] / 3) * 3;
-      const x = item.transform[4];
-      const row = rows.get(y) ?? [];
-      row.push({ x, str: item.str });
-      rows.set(y, row);
-    }
-    const sortedRows = [...rows.entries()].sort((a, b) => b[0] - a[0]);
-    for (const [, items] of sortedRows) {
-      const line = items
-        .sort((a, b) => a.x - b.x)
-        .map((i) => i.str)
-        .join(" ")
-        .replace(/\s{2,}/g, " ")
-        .trim();
-      if (line) lines.push(line);
-    }
+    const items = (content.items as Array<{ str: string; transform: number[] }>)
+      .filter((item) => item.str && item.str.trim())
+      .map((item) => ({ x: item.transform[4], y: item.transform[5], str: item.str }));
+    lines.push(...groupIntoLines(items));
   }
   const pageCount = doc.numPages;
   await loadingTask.destroy();
   return { lines, pageCount };
+}
+
+export interface PositionedText {
+  x: number;
+  /** Koordinat PDF: makin besar makin ke atas halaman. */
+  y: number;
+  str: string;
+}
+
+/** Selisih Y maksimum (satuan PDF) agar dua potongan teks dianggap satu baris. */
+const LINE_TOLERANCE = 2.5;
+
+/**
+ * Susun potongan teks satu halaman menjadi baris, atas ke bawah lalu kiri ke
+ * kanan. Potongan dikelompokkan berdasarkan kedekatan Y, bukan pembulatan ke
+ * kelipatan tetap: pembulatan bisa membelah satu baris visual menjadi dua
+ * (mis. y=100,4 dan y=101,6 jatuh ke "ember" berbeda), sehingga tanggal dan
+ * nominal satu transaksi terpisah dan parser salah memasangkan tanggal.
+ */
+export function groupIntoLines(items: PositionedText[]): string[] {
+  const sorted = [...items].sort((a, b) => b.y - a.y);
+  const rows: { y: number; items: PositionedText[] }[] = [];
+  for (const item of sorted) {
+    const row = rows[rows.length - 1];
+    if (row && Math.abs(row.y - item.y) <= LINE_TOLERANCE) {
+      row.items.push(item);
+    } else {
+      rows.push({ y: item.y, items: [item] });
+    }
+  }
+  return rows
+    .map((r) =>
+      r.items
+        .sort((a, b) => a.x - b.x)
+        .map((i) => i.str)
+        .join(" ")
+        .replace(/\s{2,}/g, " ")
+        .trim()
+    )
+    .filter(Boolean);
 }

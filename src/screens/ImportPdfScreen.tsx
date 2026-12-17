@@ -11,6 +11,7 @@ import { walletBalance } from "../lib/balances";
 import { extractPdfLines, PdfPasswordError } from "../lib/pdf/extract";
 import { parseStatement, PARSER_LABELS } from "../lib/pdf/parsers";
 import type { ParsedTransaction } from "../lib/pdf/parseCommon";
+import { findDuplicates, type DuplicateMatch } from "../lib/pdf/dedupe";
 import type { TransactionSource } from "../lib/types";
 import { newId } from "../lib/ids";
 import { useConfirm } from "../components/ConfirmModal";
@@ -23,7 +24,8 @@ type Step = 1 | 2 | 3 | 4;
 interface ReviewRow extends ParsedTransaction {
   key: string;
   selected: boolean;
-  duplicate: boolean;
+  /** Transaksi tersimpan yang sama persis (tanggal, nominal, arah), bila ada. */
+  match: DuplicateMatch | null;
 }
 
 type ParseStage = "open" | "format" | "extract" | "categorize" | "done";
@@ -90,6 +92,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
 
   const parserLabel = wallet ? PARSER_LABELS[wallet.template] ?? wallet.name : "";
   const selectedCount = rows.filter((r) => r.selected).length;
+  const duplicateCount = rows.filter((r) => r.match).length;
 
   const pickFile = async () => {
     const result = await DocumentPicker.getDocumentAsync({
@@ -126,24 +129,15 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
         return;
       }
       setStage("categorize");
-      // Deteksi duplikat: cocok dengan transaksi tersimpan berdasarkan tanggal, nominal, dan deskripsi
-      // Transfer ditemukan dengan nama counterparty agar tidak false positive
-      const existing = new Set(
-        data.transactions
-          .filter((t) => t.walletId === wallet.id)
-          .map((t) => {
-            const descMatch = t.note || t.category;
-            return `${t.date}|${t.amount}|${t.type === "income" ? "in" : "out"}|${descMatch}`;
-          })
-      );
-      const seen = new Set<string>();
-      const review: ReviewRow[] = parsed.map((p, i) => {
-        const descMatch = p.description.split(/[^\w\s]/)[0] || p.description;
-        const sig = `${p.date}|${p.amount}|${p.direction}|${descMatch}`;
-        const duplicate = existing.has(sig) || seen.has(sig);
-        seen.add(sig);
-        return { ...p, key: `row_${i}`, selected: !duplicate, duplicate };
-      });
+      // Deteksi duplikat ketat: tanggal + nominal + arah harus sama persis;
+      // lihat src/lib/pdf/dedupe.ts untuk aturannya.
+      const matches = findDuplicates(parsed, data.transactions, wallet.id);
+      const review: ReviewRow[] = parsed.map((p, i) => ({
+        ...p,
+        key: `row_${i}`,
+        selected: matches[i] === null,
+        match: matches[i],
+      }));
       setRows(review);
       setStage("done");
       setStep(3);
@@ -328,6 +322,15 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
           <Text className="-mt-3 mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
             {selectedCount} dipilih dari {rows.length} hasil ekstraksi
           </Text>
+          {duplicateCount > 0 ? (
+            <View className="-mt-2 mb-4 flex-row items-start gap-2 rounded-2xl bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg p-3">
+              <Ionicons name="information-circle" size={16} color="#B08415" />
+              <Text className="flex-1 font-sans text-xs leading-4 text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
+                {duplicateCount} transaksi sudah ada di dompet ini (tanggal, nominal, dan arah sama persis) sehingga
+                tidak dipilih. Ketuk barisnya bila tetap ingin mengimpor.
+              </Text>
+            </View>
+          ) : null}
           <StepBar step={3} />
           <View className="gap-3">
             {rows.map((r) => {
@@ -341,7 +344,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
                     )
                   }
                   className={`rounded-2xl p-4 active:opacity-80 ${
-                    r.duplicate && !r.selected
+                    r.match && !r.selected
                       ? "border border-saldio-gold/50 bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg"
                       : "bg-white dark:bg-saldio-surface"
                   }`}
@@ -372,11 +375,18 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
                     <Text className="font-sans text-xs text-saldio-muted dark:text-saldio-dark-muted">
                       {formatShortDate(r.date)}
                     </Text>
-                    {r.duplicate ? (
-                      <View className="flex-row items-center gap-1 rounded-md bg-saldio-gold/20 px-2 py-0.5">
-                        <Ionicons name="warning" size={10} color="#8A6A10" />
-                        <Text className="font-sans-medium text-[10px] text-saldio-gold-ink dark:text-saldio-dark-gold-ink">
-                          Kemungkinan duplikat
+                    {r.match ? (
+                      <View className="flex-1 flex-row items-center gap-1 rounded-md bg-saldio-gold/20 px-2 py-0.5">
+                        <Ionicons name="copy-outline" size={10} color="#8A6A10" />
+                        <Text
+                          className="flex-1 font-sans-medium text-[10px] text-saldio-gold-ink dark:text-saldio-dark-gold-ink"
+                          numberOfLines={1}
+                        >
+                          {r.match.kind === "imported"
+                            ? "Sudah diimpor sebelumnya"
+                            : `Sama dengan catatan manual "${
+                                r.match.existing.note || categoryByKey(r.match.existing.category ?? "Lainnya").label
+                              }"`}
                         </Text>
                       </View>
                     ) : (
