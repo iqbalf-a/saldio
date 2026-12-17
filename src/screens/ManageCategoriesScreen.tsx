@@ -93,8 +93,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
   const isFormOpen = adding || editing !== null;
 
   return (
-    <Screen>
-      <ScreenHeader title="Kategori" />
+    <Screen header={<ScreenHeader title="Kategori" />}>
 
       <View className="mb-4 flex-row items-center justify-between">
         <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">

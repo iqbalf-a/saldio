@@ -67,8 +67,7 @@ export function AddWalletScreen({ navigation }: HomeScreenProps<"AddWallet">) {
   };
 
   return (
-    <Screen>
-      <ScreenHeader title="Tambah Dompet" />
+    <Screen header={<ScreenHeader title="Tambah Dompet" />}>
 
       <Text className="mb-3 font-sans-semibold text-sm text-saldio-soft dark:text-saldio-dark-soft">Pilih template</Text>
       <View className="flex-row flex-wrap justify-between">

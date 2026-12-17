@@ -28,8 +28,7 @@ export function UpdateGoldPriceScreen({ navigation }: HomeScreenProps<"UpdateGol
   const canSubmit = price > 0 && validDate && !dateExists;
 
   return (
-    <Screen>
-      <ScreenHeader title="Perbarui Harga Emas" />
+    <Screen header={<ScreenHeader title="Perbarui Harga Emas" />}>
 
       {current ? (
         <View className="mb-4 flex-row items-center justify-between rounded-2xl bg-saldio-gold-bg dark:bg-saldio-dark-gold-bg p-4">

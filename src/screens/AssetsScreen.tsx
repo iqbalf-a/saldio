@@ -1,10 +1,10 @@
 import React, { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { Screen } from "../components/Screen";
+import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
 import { WalletBadge } from "../components/WalletBadge";
 import { DonutChart } from "../components/charts/DonutChart";
 import { NetWorthTrendCard } from "../components/NetWorthTrendCard";
@@ -21,7 +21,6 @@ import {
   walletBalance,
 } from "../lib/balances";
 import { useAppData } from "../state/AppDataContext";
-import { HERO_SHADOW } from "../lib/ui";
 import { useTheme } from "../components/ThemeProvider";
 import type { MainTabsParamList } from "../navigation/types";
 
@@ -233,11 +232,14 @@ export function AssetsScreen() {
     return `${String(p).replace(".", ",")}%`;
   };
 
-  return (
-    <Screen>
-      <Text className="mb-4 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Semua Aset</Text>
+  const title = (
+    <Text className="mb-4 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Semua Aset</Text>
+  );
 
-      {data.wallets.length === 0 ? (
+  if (data.wallets.length === 0) {
+    return (
+      <Screen>
+        {title}
         <EmptyState
           icon="pie-chart"
           iconColor="#5B6FE8"
@@ -247,103 +249,101 @@ export function AssetsScreen() {
           actionLabel="Tambah Dompet"
           onAction={() => navigation.navigate("Beranda", { screen: "AddWallet" })}
         />
-      ) : (
+      </Screen>
+    );
+  }
+
+  return (
+    <CollapsingHeaderScreen
+      title={title}
+      heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
+      heroTop={
         <>
-          {/* Kartu total */}
-          <LinearGradient
-            colors={isDark ? [...GRADIENT_DARK] : [...GRADIENT_LIGHT]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1.2, y: 1.2 }}
-            style={{ borderRadius: 24, padding: 20, ...HERO_SHADOW }}
-          >
-            <Text className="font-sans text-sm text-white/75">Total Aset + Emas</Text>
-            <Text className="mt-2 font-mono-bold text-xl text-white">{formatRupiah(total)}</Text>
-            <View className="my-4 h-px bg-white/20" />
-            <View className="flex-row justify-between">
-              <View>
-                <Text className="font-sans text-xs text-white/70">Aset Likuid</Text>
-                <Text className="mt-1 font-mono-semibold text-sm text-white">
-                  {formatRupiah(liquid)}
-                </Text>
-              </View>
-              <View className="items-end">
-                <Text className="font-sans text-xs text-white/70">
-                  🪙 Emas ({formatGrams(grams, false)} g)
-                </Text>
-                <Text className="mt-1 font-mono-semibold text-sm text-white">
-                  {formatRupiah(gold)}
-                </Text>
-              </View>
+          <Text className="font-sans text-sm text-white/75">Total Aset + Emas</Text>
+          <Text className="mt-2 font-mono-bold text-xl text-white">{formatRupiah(total)}</Text>
+        </>
+      }
+      heroBottom={
+        <>
+          <View className="my-4 h-px bg-white/20" />
+          <View className="flex-row justify-between">
+            <View>
+              <Text className="font-sans text-xs text-white/70">Aset Likuid</Text>
+              <Text className="mt-1 font-mono-semibold text-sm text-white">{formatRupiah(liquid)}</Text>
             </View>
-          </LinearGradient>
-
-          {/* Komposisi aset */}
-          <View className="mt-4 rounded-2xl bg-white dark:bg-saldio-dark-card p-3.5">
-            <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Komposisi aset</Text>
-            <View className="mt-4 flex-row items-center gap-5">
-              <DonutChart
-                slices={includedComposition.map((c) => ({
-                  label: c.wallet.name,
-                  value: Math.max(c.value, 0),
-                  color: c.color,
-                }))}
-                centerTop={String(includedComposition.length)}
-                centerBottom="dompet"
-              />
-              <View className="flex-1 gap-2.5">
-                {composition.map((c) => (
-                  <View key={c.wallet.id} className="flex-row items-center gap-2">
-                    <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: c.color }} />
-                    <Text className="flex-1 font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
-                      {c.wallet.name}
-                      {!isIncludedInTotal(c.wallet) ? "  ·  di luar total" : ""}
-                    </Text>
-                    <Text className="font-mono-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">
-                      {!isIncludedInTotal(c.wallet) ? "—" : pct(c.value)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+            <View className="items-end">
+              <Text className="font-sans text-xs text-white/70">🪙 Emas ({formatGrams(grams, false)} g)</Text>
+              <Text className="mt-1 font-mono-semibold text-sm text-white">{formatRupiah(gold)}</Text>
             </View>
-          </View>
-
-          {/* Tren kekayaan bersih */}
-          <NetWorthTrendCard data={data} />
-
-          {/* Financial Insights */}
-          <FinancialInsights data={data} />
-
-          {/* Daftar dompet ringkas */}
-          <View className="mt-4 gap-3">
-            {composition.map((c) => (
-              <Pressable
-                key={c.wallet.id}
-                onPress={() =>
-                  navigation.navigate("Beranda", {
-                    screen: "WalletDetail",
-                    params: { walletId: c.wallet.id },
-                  })
-                }
-                className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-dark-card p-4 active:opacity-80"
-              >
-                <WalletBadge
-                  name={c.wallet.name}
-                  template={c.wallet.template}
-                  type={c.wallet.type}
-                  size={40}
-                />
-                <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-                  {c.wallet.name}
-                </Text>
-                <Text className="font-mono-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
-                  {formatRupiah(c.value)}
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color="#8892A6" />
-              </Pressable>
-            ))}
           </View>
         </>
-      )}
-    </Screen>
+      }
+    >
+      {/* Komposisi aset */}
+      <View className="rounded-2xl bg-white dark:bg-saldio-dark-card p-3.5">
+        <Text className="font-sans-bold text-base text-saldio-ink dark:text-saldio-dark-ink">Komposisi aset</Text>
+        <View className="mt-4 flex-row items-center gap-5">
+          <DonutChart
+            slices={includedComposition.map((c) => ({
+              label: c.wallet.name,
+              value: Math.max(c.value, 0),
+              color: c.color,
+            }))}
+            centerTop={String(includedComposition.length)}
+            centerBottom="dompet"
+          />
+          <View className="flex-1 gap-2.5">
+            {composition.map((c) => (
+              <View key={c.wallet.id} className="flex-row items-center gap-2">
+                <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: c.color }} />
+                <Text className="flex-1 font-sans text-xs text-saldio-soft dark:text-saldio-dark-soft" numberOfLines={1}>
+                  {c.wallet.name}
+                  {!isIncludedInTotal(c.wallet) ? "  ·  di luar total" : ""}
+                </Text>
+                <Text className="font-mono-medium text-xs text-saldio-ink dark:text-saldio-dark-ink">
+                  {!isIncludedInTotal(c.wallet) ? "—" : pct(c.value)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </View>
+
+      {/* Tren kekayaan bersih */}
+      <NetWorthTrendCard data={data} />
+
+      {/* Financial Insights */}
+      <FinancialInsights data={data} />
+
+      {/* Daftar dompet ringkas */}
+      <View className="mt-4 gap-3">
+        {composition.map((c) => (
+          <Pressable
+            key={c.wallet.id}
+            onPress={() =>
+              navigation.navigate("Beranda", {
+                screen: "WalletDetail",
+                params: { walletId: c.wallet.id },
+              })
+            }
+            className="flex-row items-center gap-3 rounded-2xl bg-white dark:bg-saldio-dark-card p-4 active:opacity-80"
+          >
+            <WalletBadge
+              name={c.wallet.name}
+              template={c.wallet.template}
+              type={c.wallet.type}
+              size={40}
+            />
+            <Text className="flex-1 font-sans-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
+              {c.wallet.name}
+            </Text>
+            <Text className="font-mono-semibold text-sm text-saldio-ink dark:text-saldio-dark-ink">
+              {formatRupiah(c.value)}
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color="#8892A6" />
+          </Pressable>
+        ))}
+      </View>
+    </CollapsingHeaderScreen>
   );
 }

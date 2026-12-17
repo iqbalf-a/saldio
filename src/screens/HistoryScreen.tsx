@@ -193,22 +193,25 @@ export function HistoryScreen({ navigation }: Nav) {
   );
 
   return (
-    <Screen padded={false}>
-      <View className="px-5">
-        <View className="mb-4 flex-row items-center justify-between">
-          <Text className="font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Riwayat Transaksi</Text>
-          <View className="flex-row items-center gap-2">
-            <Pressable
-              onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
-              className="h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-saldio-dark-card active:opacity-70"
-            >
-              <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={17} color={muted} />
-            </Pressable>
-            <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
+    <Screen
+      padded={false}
+      header={
+        <View className="px-5">
+          <View className="mb-4 flex-row items-center justify-between">
+            <Text className="font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Riwayat Transaksi</Text>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={() => setViewMode(viewMode === "list" ? "calendar" : "list")}
+                className="h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-saldio-dark-card active:opacity-70"
+              >
+                <Ionicons name={viewMode === "list" ? "calendar-outline" : "list-outline"} size={17} color={muted} />
+              </Pressable>
+              <MonthPicker value={activeMonth} options={months} onChange={setMonth} />
+            </View>
           </View>
         </View>
-      </View>
-
+      }
+    >
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4 grow-0 pl-5">
         <View className="flex-row gap-2 pr-5">
           {filters.map((f) => (

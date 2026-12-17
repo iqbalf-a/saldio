@@ -11,21 +11,26 @@ interface ScreenProps {
   /** Scroll konten (default true) */
   scroll?: boolean;
   padded?: boolean;
+  /** Judul/header yang tetap di atas — tidak ikut scroll. */
+  header?: React.ReactNode;
 }
 
 /** Wrapper layar: latar saldio-bg + safe area top. */
-export function Screen({ children, scroll = true, padded = true }: ScreenProps) {
+export function Screen({ children, scroll = true, padded = true, header }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const pad = padded ? "px-5" : "";
+  const fixedHeader = header ? <View className={`${pad} pb-1`}>{header}</View> : null;
   if (!scroll) {
     return (
       <View className={`flex-1 bg-saldio-bg dark:bg-saldio-dark-bg ${pad}`} style={{ paddingTop: insets.top + 14 }}>
+        {header}
         {children}
       </View>
     );
   }
   return (
     <View className="flex-1 bg-saldio-bg dark:bg-saldio-dark-bg" style={{ paddingTop: insets.top + 14 }}>
+      {fixedHeader}
       <ScrollView
         className={`flex-1 ${pad}`}
         contentContainerStyle={{ paddingBottom: 24 }}

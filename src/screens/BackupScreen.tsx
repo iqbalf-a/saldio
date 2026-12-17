@@ -223,8 +223,7 @@ export function BackupScreen({ navigation }: { navigation: any }) {
   };
 
   return (
-    <Screen>
-      <ScreenHeader title="Backup & Restore" />
+    <Screen header={<ScreenHeader title="Backup & Restore" />}>
 
       {/* PIN input modal — menggunakan PIN asli aplikasi (bukan passphrase bebas) */}
       {pinModalVisible && (

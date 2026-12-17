@@ -83,8 +83,7 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   );
 
   return (
-    <Screen>
-      <ScreenHeader title="Budget Kategori" />
+    <Screen header={<ScreenHeader title="Budget Kategori" />}>
 
       <View className="mb-4 flex-row items-center justify-between">
         <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">

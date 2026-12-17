@@ -60,8 +60,7 @@ export function ProfileScreen() {
   };
 
   return (
-    <Screen>
-      <Text className="mb-4 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Profil</Text>
+    <Screen header={<Text className="mb-3 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">Profil</Text>}>
 
       <View className="flex-row items-center gap-4 rounded-2xl bg-white dark:bg-saldio-surface p-3.5">
         <View className="h-10 w-10 items-center justify-center rounded-full bg-saldio-blue">

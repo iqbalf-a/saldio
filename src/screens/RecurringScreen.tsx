@@ -103,8 +103,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const canSubmit = !!title.trim() && parseInt(amount.replace(/\D/g, ""), 10) > 0 && !!walletId && validDate;
 
   return (
-    <Screen>
-      <ScreenHeader title="Transaksi Berulang" />
+    <Screen header={<ScreenHeader title="Transaksi Berulang" />}>
 
       <Text className="mb-4 font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
         {recurring.length} transaksi aktif

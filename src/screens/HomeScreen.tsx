@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, type CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
-import { Screen } from "../components/Screen";
+import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
 import { WalletBadge } from "../components/WalletBadge";
 import { EmptyState } from "../components/EmptyState";
 import { ActionMenu } from "../components/ActionMenu";
@@ -22,7 +21,7 @@ import { WALLET_TEMPLATES, walletSupportsPdfImport } from "../lib/templates";
 import type { Wallet } from "../lib/types";
 import { useAppData } from "../state/AppDataContext";
 import { useAuth } from "../state/AuthContext";
-import { CARD_SHADOW, HERO_SHADOW } from "../lib/ui";
+import { CARD_SHADOW } from "../lib/ui";
 import { useTheme } from "../components/ThemeProvider";
 import type { HomeStackParamList, MainTabsParamList } from "../navigation/types";
 
@@ -64,63 +63,59 @@ export function HomeScreen() {
 
   return (
     <View className="flex-1">
-      <Screen>
-        {/* Sapaan */}
-        <View className="mb-6 flex-row items-center justify-between">
-          <View>
-            <Text className="font-sans text-sm text-saldio-soft dark:text-saldio-dark-soft">{greeting()}</Text>
-            <Text className="mt-0.5 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">
-              {profile?.name ?? "Pengguna"}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => navigation.navigate("Profil")}
-            className="h-11 w-11 items-center justify-center rounded-full bg-saldio-blue active:opacity-80"
-          >
-            <Ionicons name="person" size={20} color="#5B6FE8" />
-            {authError ? (
-              <View
-                className="absolute right-0 top-0 h-3.5 w-3.5 items-center justify-center rounded-full bg-saldio-red"
-                style={{ borderWidth: 1.5, borderColor: "white" }}
-              >
-                <Ionicons name="alert" size={8} color="white" />
-              </View>
-            ) : null}
-          </Pressable>
-        </View>
-
-        {/* Kartu total saldo */}
-        <LinearGradient
-          colors={isDark ? [...GRADIENT_DARK] : [...GRADIENT_LIGHT]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1.2, y: 1.2 }}
-          style={{ borderRadius: 24, padding: 20, ...HERO_SHADOW }}
-        >
-          <View className="flex-row items-center justify-between">
-            <Text className="font-sans text-sm text-white/75">Total Saldo</Text>
-            <Pressable onPress={() => setHidden((v) => !v)} hitSlop={8}>
-              <Ionicons name={hidden ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.8)" />
+      <CollapsingHeaderScreen
+        title={
+          <View className="mb-4 flex-row items-center justify-between">
+            <View>
+              <Text className="font-sans text-sm text-saldio-soft dark:text-saldio-dark-soft">{greeting()}</Text>
+              <Text className="mt-0.5 font-sans-bold text-xl text-saldio-ink dark:text-saldio-dark-ink">
+                {profile?.name ?? "Pengguna"}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => navigation.navigate("Profil")}
+              className="h-11 w-11 items-center justify-center rounded-full bg-saldio-blue active:opacity-80"
+            >
+              <Ionicons name="person" size={20} color="#5B6FE8" />
+              {authError ? (
+                <View
+                  className="absolute right-0 top-0 h-3.5 w-3.5 items-center justify-center rounded-full bg-saldio-red"
+                  style={{ borderWidth: 1.5, borderColor: "white" }}
+                >
+                  <Ionicons name="alert" size={8} color="white" />
+                </View>
+              ) : null}
             </Pressable>
           </View>
-          <Text className="mt-2 font-mono-bold text-xl text-white">{mask(formatRupiah(total))}</Text>
+        }
+        heroColors={isDark ? GRADIENT_DARK : GRADIENT_LIGHT}
+        heroTop={
+          <>
+            <View className="flex-row items-center justify-between">
+              <Text className="font-sans text-sm text-white/75">Total Saldo</Text>
+              <Pressable onPress={() => setHidden((v) => !v)} hitSlop={8}>
+                <Ionicons name={hidden ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.8)" />
+              </Pressable>
+            </View>
+            <Text className="mt-2 font-mono-bold text-xl text-white">{mask(formatRupiah(total))}</Text>
+          </>
+        }
+        heroBottom={
           <View className="mt-4 flex-row gap-3">
             <View className="flex-1 rounded-2xl bg-white/15 px-4 py-3.5">
               <Text className="font-sans text-xs text-white/75">Aset Likuid</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">
-                {mask(formatRupiah(liquid))}
-              </Text>
+              <Text className="mt-1 font-mono-semibold text-sm text-white">{mask(formatRupiah(liquid))}</Text>
             </View>
             <View className="flex-1 rounded-2xl bg-white/15 px-4 py-3.5">
               <Text className="font-sans text-xs text-white/75">🪙 Emas</Text>
-              <Text className="mt-1 font-mono-semibold text-sm text-white">
-                {mask(formatRupiah(gold))}
-              </Text>
+              <Text className="mt-1 font-mono-semibold text-sm text-white">{mask(formatRupiah(gold))}</Text>
             </View>
           </View>
-        </LinearGradient>
+        }
+      >
 
         {/* Daftar dompet */}
-        <View className="mb-3.5 mt-7 flex-row items-end justify-between">
+        <View className="mb-3.5 mt-2 flex-row items-end justify-between">
           <Text className="font-sans-bold text-lg text-saldio-ink dark:text-saldio-dark-ink">Dompet</Text>
           <Text className="font-sans text-sm text-saldio-muted dark:text-saldio-dark-muted">
             {data.wallets.length} dompet
@@ -210,7 +205,7 @@ export function HomeScreen() {
             })}
           </View>
         )}
-      </Screen>
+      </CollapsingHeaderScreen>
 
       {/* FAB tambah dompet */}
       <Pressable
