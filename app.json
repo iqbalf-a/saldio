@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2F45C8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,7 +25,7 @@
       "name": "Saldio",
       "description": "Catatan keuangan pribadi — aset, emas, dan transaksi dalam satu tempat.",
       "lang": "id",
-      "themeColor": "#E6F4FE"
+      "themeColor": "#FFFFFF"
     },
     "plugins": [
       "expo-web-browser",
