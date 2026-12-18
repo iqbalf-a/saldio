@@ -54,6 +54,7 @@ export function Screen({
       <ScrollView
         className={`flex-1 ${pad}`}
         contentContainerStyle={{ paddingBottom: bottomInset }}
+        keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={stickyHeaderIndices}
         showsVerticalScrollIndicator={false}
       >

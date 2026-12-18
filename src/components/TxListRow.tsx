@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { CategoryIcon } from "./CategoryIcon";
 import { ActionMenu, type ActionMenuItem } from "./ActionMenu";
@@ -76,6 +76,13 @@ export function TxListRow({
             }
       }
       delayLongPress={350}
+      onTouchEnd={(event) => {
+        // Chrome bisa mengirim klik ke aksi yang baru muncul di bawah jari.
+        // Sentuhan berikutnya pada portal menu harus tetap dapat memilih aksi.
+        if (Platform.OS === "web" && menuOpen && event.currentTarget.contains(event.target)) {
+          event.preventDefault();
+        }
+      }}
       accessibilityHint={selectMode ? undefined : "Ketuk untuk edit, tekan lama untuk opsi lain"}
       accessibilityState={selectMode ? { checked: selected } : undefined}
       className="min-h-[62px] flex-row items-center gap-3 px-5 py-2.5 active:bg-saldio-bg dark:active:bg-saldio-dark-bg"

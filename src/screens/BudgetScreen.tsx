@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen, ScreenHeader } from "../components/Screen";
 import { ListGroup } from "../components/ListGroup";
@@ -22,11 +22,13 @@ import { Band, SectionHeader, TABULAR } from "../components/Section";
 export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   const { data, setCategoryBudget, removeCategoryBudget } = useAppData();
   const { isDark } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const blue = useDarkColor("blue");
   const muted = useDarkColor("muted");
   const customCats = data.customCategories ?? [];
   const cats = useMemo(() => allCategories(customCats), [customCats]);
   const budgets = data.categoryBudgets ?? [];
+  const budgetByCategory = new Map(budgets.map((b) => [b.categoryKey, b]));
 
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
   const [limitInput, setLimitInput] = useState("");
@@ -81,20 +83,28 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
   };
 
   const startSet = (catKey: string) => {
-    const existing = budgets.find((b) => b.categoryKey === catKey);
+    const existing = budgetByCategory.get(catKey);
     setSelectedCat(catKey);
     setLimitInput(existing ? String(existing.limit) : "");
   };
 
-  const budgetCats = cats.filter(
-    (c) => c.key !== "Emas" && c.key !== "Transfer" && (budgets.some((b) => b.categoryKey === c.key) || (spentMap[c.key] ?? 0) > 0)
-  );
+  const budgetCats = cats
+    .filter((c) => c.key !== "Emas" && c.key !== "Transfer")
+    .sort((a, b) => Number(budgetByCategory.has(b.key)) - Number(budgetByCategory.has(a.key)));
 
   const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
   const plain = (n: number) => formatRupiah(n).replace(/^Rp\s?/, "");
 
   return (
-    <Screen surface header={<ScreenHeader title="Budget Kategori" right={<MonthPicker value={ym} options={months} onChange={setYm} />} />}>
+    <Screen
+      surface
+      header={
+        <ScreenHeader
+          title={width / fontScale < 390 ? "Budget" : "Budget Kategori"}
+          right={<MonthPicker value={ym} options={months} onChange={setYm} />}
+        />
+      }
+    >
       <Text className="font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
         {budgets.length} budget aktif · limit berlaku sama tiap bulan, hanya realisasinya yang berubah.
       </Text>
@@ -174,21 +184,11 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
         </View>
       )}
 
-      {budgetCats.length === 0 ? (
-        <View className="items-center px-6 py-12">
-          <Ionicons name="pie-chart-outline" size={34} color={muted} />
-          <Text className="mt-3 font-sans-semibold text-[15px] text-saldio-ink dark:text-saldio-dark-ink">Belum ada budget</Text>
-          <Text className="mt-1 text-center font-sans text-[13.5px] leading-5 text-saldio-muted dark:text-saldio-dark-muted">
-            Tetapkan budget bulanan per kategori untuk mengontrol pengeluaran.
-          </Text>
-        </View>
-      ) : (
-        <SectionHeader title="Kategori" />
-      )}
+      <SectionHeader title="Kategori" />
 
       <ListGroup flush inset={70}>
         {budgetCats.map((cat) => {
-          const budget = budgets.find((b) => b.categoryKey === cat.key);
+          const budget = budgetByCategory.get(cat.key);
           const spent = spentMap[cat.key] ?? 0;
           const limit = budget?.limit ?? 0;
           const pct = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;

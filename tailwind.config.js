@@ -41,7 +41,7 @@ module.exports = {
           sky: "#EDF0FC",
           bg: "#F4F5F7",
           ink: "#15171C",
-          muted: "#7D828C",
+          muted: "#686E79",
           soft: "#5C616B",
           border: "#EBECEF",
           green: "#0E8A4E",

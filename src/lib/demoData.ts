@@ -69,11 +69,21 @@ export function buildDemoData(): AppData {
       { id: "demo_t6", walletId: "demo_w_jago", date: d(1), type: "expense", amount: 250000, category: "Tagihan", note: "Listrik PLN", source: "import_pdf_bank_jago" },
       { id: "demo_t7", walletId: "demo_w_mandiri", date: d(1), type: "income", amount: 100000, category: "Lainnya", note: "Cashback merchant", source: "manual" },
       // Beberapa hari lalu
-      { id: "demo_t8", walletId: "demo_w_jago", date: d(4), type: "expense", amount: 110000, category: "Hiburan", note: "Netflix bulanan", source: "manual" },
+      { id: "demo_t8", walletId: "demo_w_jago", date: d(4), type: "expense", amount: 110000, category: "Hiburan", note: "Tiket bioskop", source: "manual" },
       // Emas
       { id: "demo_t9", walletId: "demo_w_emas", date: d(4), type: "buy_gold", grams: 1, note: "Beli emas Pegadaian", source: "manual" },
       { id: "demo_t10", walletId: "demo_w_emas", date: d(27), type: "buy_gold", grams: 0.5, note: "Beli emas Pegadaian", source: "manual" },
       { id: "demo_t11", walletId: "demo_w_emas", date: d(63), type: "sell_gold", grams: 0.3, note: "Jual sebagian", source: "manual" },
+    ],
+    categoryBudgets: [
+      { categoryKey: "Belanja", limit: 300000 },
+      { categoryKey: "Makanan", limit: 40000 },
+    ],
+    recurringTransactions: [
+      {
+        id: "demo_netflix", title: "Netflix", amount: 110000, category: "Hiburan",
+        walletId: "demo_w_jago", frequency: "monthly", nextDue: d(-2), active: true, createdAt,
+      },
     ],
     goldPriceLog: [
       { date: d(32), pricePerGram: 1448000 },

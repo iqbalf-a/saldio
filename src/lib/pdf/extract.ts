@@ -1,9 +1,8 @@
 /**
  * Ekstraksi teks PDF dengan pdfjs-dist, diproses sepenuhnya di perangkat.
  *
- * pdfjs membutuhkan API DOM (DOMMatrix, worker) sehingga hanya andal di web.
- * Di Android/iOS ekstraksi tetap dicoba, dan kegagalan ditangani sebagai
- * error yang ramah di layar impor.
+ * pdfjs membutuhkan API DOM (DOMMatrix, worker). Layar impor native
+ * mengarahkan pengguna ke web agar Hermes tidak perlu memuat pdfjs.
  */
 
 export interface ExtractedPdf {
