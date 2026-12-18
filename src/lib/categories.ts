@@ -1,4 +1,4 @@
-import type { CustomCategory } from "./types";
+import type { CategoryKind, CustomCategory } from "./types";
 
 export interface Category {
   key: string;
@@ -7,18 +7,19 @@ export interface Category {
   icon: string;
   color: string;
   background: string;
+  kind: CategoryKind;
 }
 
 export const CATEGORIES: Category[] = [
-  { key: "Makanan", label: "Makanan", icon: "restaurant", color: "#E86A33", background: "#FDEEE4" },
-  { key: "Transportasi", label: "Transportasi", icon: "bicycle", color: "#2F6BFF", background: "#E8F0FE" },
-  { key: "Belanja", label: "Belanja", icon: "basket", color: "#8B5CF6", background: "#F1EAFE" },
-  { key: "Tagihan", label: "Tagihan", icon: "flash", color: "#D9A400", background: "#FEF6DC" },
-  { key: "Hiburan", label: "Hiburan", icon: "film", color: "#D23B2F", background: "#FDE8E8" },
-  { key: "Gaji", label: "Gaji", icon: "briefcase", color: "#0E8A4E", background: "#E6F4EC" },
-  { key: "Transfer", label: "Transfer", icon: "swap-horizontal", color: "#2F45C8", background: "#EDF0FC" },
-  { key: "Emas", label: "Emas", icon: "server", color: "#B08415", background: "#FBF3DC" },
-  { key: "Lainnya", label: "Lainnya", icon: "apps", color: "#5C616B", background: "#EDF1F7" },
+  { key: "Makanan", label: "Makanan", icon: "restaurant", color: "#E86A33", background: "#FDEEE4", kind: "expense" },
+  { key: "Transportasi", label: "Transportasi", icon: "bicycle", color: "#2F6BFF", background: "#E8F0FE", kind: "expense" },
+  { key: "Belanja", label: "Belanja", icon: "basket", color: "#8B5CF6", background: "#F1EAFE", kind: "expense" },
+  { key: "Tagihan", label: "Tagihan", icon: "flash", color: "#D9A400", background: "#FEF6DC", kind: "expense" },
+  { key: "Hiburan", label: "Hiburan", icon: "film", color: "#D23B2F", background: "#FDE8E8", kind: "expense" },
+  { key: "Gaji", label: "Gaji", icon: "briefcase", color: "#0E8A4E", background: "#E6F4EC", kind: "income" },
+  { key: "Transfer", label: "Transfer", icon: "swap-horizontal", color: "#2F45C8", background: "#EDF0FC", kind: "both" },
+  { key: "Emas", label: "Emas", icon: "server", color: "#B08415", background: "#FBF3DC", kind: "both" },
+  { key: "Lainnya", label: "Lainnya", icon: "apps", color: "#5C616B", background: "#EDF1F7", kind: "both" },
 ];
 
 /** Gabungan kategori bawaan + kategori kustom. */
@@ -29,8 +30,26 @@ export function allCategories(custom?: CustomCategory[]): Category[] {
     icon: c.icon,
     color: c.color,
     background: c.background,
+    kind: c.kind ?? "both",
   }));
   return [...CATEGORIES, ...customList];
+}
+
+/** Label jenis kategori untuk ditampilkan. */
+export const CATEGORY_KIND_LABELS: Record<CategoryKind, string> = {
+  expense: "Pengeluaran",
+  income: "Pemasukan",
+  both: "Keduanya",
+};
+
+/**
+ * Kategori yang bisa dipilih untuk transaksi pengeluaran atau pemasukan.
+ * Emas dan Transfer punya alurnya sendiri, jadi tidak ditawarkan.
+ */
+export function categoriesFor(type: "expense" | "income", custom?: CustomCategory[]): Category[] {
+  return allCategories(custom).filter(
+    (c) => c.key !== "Emas" && c.key !== "Transfer" && (c.kind === type || c.kind === "both")
+  );
 }
 
 export function categoryByKey(key?: string, custom?: CustomCategory[]): Category {

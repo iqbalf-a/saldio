@@ -96,9 +96,6 @@ export function PinLockScreen({ onUnlock }: PinLockScreenProps) {
   const [lockoutRemaining, setLockoutRemaining] = useState(0);
   const insets = useSafeAreaInsets();
   const blue = useDarkColor("blue");
-  const ink = useDarkColor("ink");
-  const muted = useDarkColor("muted");
-  const red = useDarkColor("red");
 
   // Countdown timer saat lockout
   useEffect(() => {
@@ -202,9 +199,6 @@ export function PinModal({ visible, mode, oldPin: oldPinProp, onDone, onCancel, 
   // Entri pertama untuk mode setup/change_new — PIN baru harus diketik dua kali
   const [firstEntry, setFirstEntry] = useState<string | null>(null);
   const blue = useDarkColor("blue");
-  const ink = useDarkColor("ink");
-  const muted = useDarkColor("muted");
-  const red = useDarkColor("red");
 
   useEffect(() => {
     if (visible) {

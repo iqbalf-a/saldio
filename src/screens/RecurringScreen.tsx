@@ -6,7 +6,7 @@ import { ListGroup } from "../components/ListGroup";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
 import { useConfirm } from "../components/ConfirmModal";
-import { allCategories } from "../lib/categories";
+import { categoriesFor } from "../lib/categories";
 import { formatRupiah, formatShortDate, toISODate } from "../lib/format";
 import type { RecurringFrequency, RecurringTransaction, Wallet } from "../lib/types";
 import { useDarkColor } from "../lib/darkColors";
@@ -32,7 +32,8 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const { data, addRecurring, updateRecurring, removeRecurring } = useAppData();
   const confirm = useConfirm();
   const customCats = data.customCategories ?? [];
-  const cats = allCategories(customCats);
+  // Nominal berulang dalam Rupiah, jadi dompet emas tidak ditawarkan.
+  const cashWallets = (data.wallets ?? []).filter((w: Wallet) => w.type !== "gold");
   const recurring = data.recurringTransactions ?? [];
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -43,7 +44,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<string | undefined>(undefined);
-  const [walletId, setWalletId] = useState(data.wallets?.[0]?.id ?? "");
+  const [walletId, setWalletId] = useState(cashWallets[0]?.id ?? "");
   const [frequency, setFrequency] = useState<RecurringFrequency>("monthly");
   const [dueDate, setDueDate] = useState(toISODate(new Date()));
 
@@ -53,7 +54,7 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
     setTitle("");
     setAmount("");
     setCategory(undefined);
-    setWalletId(data.wallets?.[0]?.id ?? "");
+    setWalletId(cashWallets[0]?.id ?? "");
     setFrequency("monthly");
     setDueDate(toISODate(new Date()));
   };
@@ -109,7 +110,8 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
 
   const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
   const freqLabel = (f: RecurringFrequency) => FREQ_OPTIONS.find((o) => o.key === f)?.label ?? "";
-  const pickableCats = cats.filter((c) => c.key !== "Emas" && c.key !== "Transfer");
+  // Transaksi berulang dicatat sebagai pengeluaran.
+  const pickableCats = categoriesFor("expense", customCats);
   const activeCount = recurring.filter((r) => r.active).length;
 
   return (
@@ -193,7 +195,8 @@ export function RecurringScreen({ navigation }: HomeScreenProps<"Recurring">) {
 
           <FieldLabel className="mt-4">Dompet</FieldLabel>
           <View className="flex-row flex-wrap gap-2">
-            {data.wallets?.map((w: Wallet) => (
+            {/* Dompet lama yang sudah terpilih tetap tampil walau jenisnya emas. */}
+            {(data.wallets ?? []).filter((w: Wallet) => w.type !== "gold" || w.id === walletId).map((w: Wallet) => (
               <ChoiceChip
                 key={w.id}
                 label={w.name}

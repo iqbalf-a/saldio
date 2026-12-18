@@ -7,7 +7,7 @@ import { ReceiptPicker } from "../components/ReceiptPicker";
 import { WalletBadge } from "../components/WalletBadge";
 import { useToast } from "../components/Toast";
 import { hapticSuccess } from "../lib/haptics";
-import { allCategories } from "../lib/categories";
+import { categoriesFor, categoryByKey } from "../lib/categories";
 import { CategoryIcon } from "../components/CategoryIcon";
 import { ChoiceChip, FieldLabel, INPUT_BOX, UnderlineTabs } from "../components/Form";
 import { TABULAR } from "../components/Section";
@@ -54,7 +54,23 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
   const [date, setDate] = useState(existingTx?.date ?? toISODate(new Date()));
   const [receiptImage, setReceiptImage] = useState<string | undefined>(existingTx?.receiptImage);
 
-  const categories = useMemo(() => allCategories(data.customCategories).filter((c) => c.key !== "Emas" && c.key !== "Transfer"), [data.customCategories]);
+  const direction = txType === "income" ? "income" : "expense";
+  const categories = useMemo(
+    () => categoriesFor(direction, data.customCategories),
+    [direction, data.customCategories]
+  );
+  // Transaksi lama bisa memakai kategori di luar jenisnya: tetap tampilkan agar tidak hilang diam-diam.
+  const shownCategories = useMemo(
+    () => (categories.some((c) => c.key === category) ? categories : [...categories, categoryByKey(category, data.customCategories)]),
+    [categories, category, data.customCategories]
+  );
+  /** Ganti jenis transaksi; kategori yang tidak cocok diganti ke kategori pertama jenis itu. */
+  const changeType = (next: TransactionType) => {
+    setTxType(next);
+    if (next !== "expense" && next !== "income") return;
+    const allowed = categoriesFor(next, data.customCategories);
+    if (!allowed.some((c) => c.key === category)) setCategory(allowed[0]?.key ?? "Lainnya");
+  };
   const suggestions = useMemo(
     () => typingNote ? suggestNotes(data.transactions, note, txType, new Set(categories.map((c) => c.key))) : [],
     [typingNote, data.transactions, note, txType, categories]
@@ -129,7 +145,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
       header={<ScreenHeader title={isEdit ? "Edit Transaksi" : isGold ? "Catat Transaksi Emas" : "Tambah Transaksi"} />}
       footer={<PrimaryButton label="Simpan Transaksi" onPress={submit} disabled={!canSubmit} />}
     >
-      <UnderlineTabs options={typeOptions} value={txType} onChange={setTxType} />
+      <UnderlineTabs options={typeOptions} value={txType} onChange={changeType} />
 
       {/* Nominal — isian utama, dibuat paling besar */}
       <View className="mt-5 border-b border-saldio-border pb-2 dark:border-saldio-dark-border">
@@ -209,7 +225,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
                 active={w.id === walletId}
                 onPress={() => {
                   setWalletId(w.id);
-                  setTxType(w.type === "gold" ? "buy_gold" : "expense");
+                  changeType(w.type === "gold" ? "buy_gold" : "expense");
                 }}
                 leading={<WalletBadge name={w.name} template={w.template} type={w.type} size={24} />}
               />
@@ -222,7 +238,7 @@ export function AddTransactionScreen({ route, navigation }: HomeScreenProps<"Add
         <View className="mt-5">
           <FieldLabel>Kategori</FieldLabel>
           <View className="flex-row flex-wrap gap-2">
-            {categories.map((c) => (
+            {shownCategories.map((c) => (
               <ChoiceChip
                 key={c.key}
                 label={c.label}

@@ -5,11 +5,12 @@ import { Screen, ScreenHeader } from "../components/Screen";
 import { ListGroup } from "../components/ListGroup";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { useAppData } from "../state/AppDataContext";
-import { allCategories, CATEGORIES } from "../lib/categories";
+import { allCategories, CATEGORIES, CATEGORY_KIND_LABELS } from "../lib/categories";
+import type { CategoryKind } from "../lib/types";
 import { useConfirm } from "../components/ConfirmModal";
 import { useTheme } from "../components/ThemeProvider";
 import { CategoryIcon } from "../components/CategoryIcon";
-import { FieldLabel, INPUT_BOX } from "../components/Form";
+import { ChoiceChip, FieldLabel, INPUT_BOX } from "../components/Form";
 import { useDarkColor } from "../lib/darkColors";
 import type { Category } from "../lib/categories";
 import type { HomeScreenProps } from "../navigation/types";
@@ -46,6 +47,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("apps");
   const [colorIdx, setColorIdx] = useState(0);
+  const [kind, setKind] = useState<CategoryKind>("expense");
 
   const customList = data.customCategories ?? [];
   const all = allCategories(customList);
@@ -55,6 +57,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
     setAdding(true);
     setName("");
     setIcon("apps");
+    setKind("expense");
     setColorIdx(0);
   };
 
@@ -63,6 +66,7 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
     setEditing(cat.key);
     setName(cat.label);
     setIcon(cat.icon);
+    setKind(cat.kind);
     const idx = COLOR_OPTIONS.findIndex((c) => c.color === cat.color);
     setColorIdx(idx >= 0 ? idx : 0);
   };
@@ -77,9 +81,9 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
     if (!trimmed) return;
     const palette = COLOR_OPTIONS[colorIdx];
     if (adding) {
-      addCustomCategory({ label: trimmed, icon, color: palette.color, background: palette.background });
+      addCustomCategory({ label: trimmed, icon, color: palette.color, background: palette.background, kind });
     } else if (editing) {
-      updateCustomCategory(editing, { label: trimmed, icon, color: palette.color, background: palette.background });
+      updateCustomCategory(editing, { label: trimmed, icon, color: palette.color, background: palette.background, kind });
     }
     cancel();
   };
@@ -138,6 +142,13 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
             className={`${INPUT_BOX} h-12 px-3.5 font-sans text-[15px] text-saldio-ink dark:text-saldio-dark-ink`}
             autoFocus
           />
+
+          <FieldLabel className="mt-4">Dipakai untuk</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {(["expense", "income", "both"] as const).map((k) => (
+              <ChoiceChip key={k} label={CATEGORY_KIND_LABELS[k]} active={kind === k} onPress={() => setKind(k)} />
+            ))}
+          </View>
 
           <FieldLabel className="mt-4">Ikon</FieldLabel>
           <View className="flex-row flex-wrap gap-2">
@@ -210,7 +221,12 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
               return (
                 <View key={cat.key} className="min-h-[56px] flex-row items-center gap-3.5 px-5">
                   <CategoryIcon category={matched.key} size={36} />
-                  <Text className="flex-1 font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{matched.label}</Text>
+                  <View className="flex-1">
+                    <Text className="font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{matched.label}</Text>
+                    <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                      {CATEGORY_KIND_LABELS[matched.kind]}
+                    </Text>
+                  </View>
                   <Pressable
                     hitSlop={8}
                     onPress={() => startEdit(matched)}
@@ -239,7 +255,12 @@ export function ManageCategoriesScreen({ navigation }: HomeScreenProps<"ManageCa
         {CATEGORIES.map((cat) => (
           <View key={cat.key} className="min-h-[56px] flex-row items-center gap-3.5 px-5">
             <CategoryIcon category={cat.key} size={36} />
-            <Text className="flex-1 font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{cat.label}</Text>
+            <View className="flex-1">
+              <Text className="font-sans text-[15.5px] text-saldio-ink dark:text-saldio-dark-ink">{cat.label}</Text>
+              <Text className="mt-0.5 font-sans text-[13px] text-saldio-muted dark:text-saldio-dark-muted">
+                {cat.key === "Emas" ? "Khusus dompet emas" : cat.key === "Transfer" ? "Antar dompet" : CATEGORY_KIND_LABELS[cat.kind]}
+              </Text>
+            </View>
           </View>
         ))}
       </ListGroup>
