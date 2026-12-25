@@ -92,6 +92,9 @@ export interface UserProfile {
   picture?: string;
 }
 
+/** Jenis transaksi yang boleh memakai sebuah kategori. */
+export type CategoryKind = "expense" | "income" | "both";
+
 export interface CustomCategory {
   /** Unique key — auto-generated dari label */
   key: string;
@@ -99,6 +102,8 @@ export interface CustomCategory {
   icon: string;
   color: string;
   background: string;
+  /** Kosong pada data lama = boleh untuk keduanya. */
+  kind?: CategoryKind;
 }
 
 export type RecurringFrequency = "weekly" | "monthly" | "yearly";

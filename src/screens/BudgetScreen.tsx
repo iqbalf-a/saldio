@@ -88,8 +88,9 @@ export function BudgetScreen({ navigation }: HomeScreenProps<"Budget">) {
     setLimitInput(existing ? String(existing.limit) : "");
   };
 
+  // Hanya kategori pengeluaran; budget lama di kategori lain tetap tampil agar bisa dihapus.
   const budgetCats = cats
-    .filter((c) => c.key !== "Emas" && c.key !== "Transfer")
+    .filter((c) => c.key !== "Emas" && c.key !== "Transfer" && (c.kind !== "income" || budgetByCategory.has(c.key)))
     .sort((a, b) => Number(budgetByCategory.has(b.key)) - Number(budgetByCategory.has(a.key)));
 
   const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";

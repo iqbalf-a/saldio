@@ -65,7 +65,6 @@ export function HomeScreen() {
   const [hidden, setHidden] = useState(false);
   const [pdfMenuOpen, setPdfMenuOpen] = useState(false);
   const soft = useDarkColor("soft");
-  const blue = useDarkColor("blue");
   const { isDark } = useTheme();
 
   const total = netWorth(data);
@@ -262,8 +261,8 @@ export function HomeScreen() {
             <ListGroup flush inset={67}>
               {bills.map(({ bill, days }) => (
                 <View key={bill.id} className="flex-row items-center gap-3 px-5 py-3">
-                  <View className="h-9 w-9 items-center justify-center rounded-full bg-saldio-sky dark:bg-saldio-dark-sky">
-                    <Ionicons name="calendar-outline" size={19} color={blue} />
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-saldio-bg dark:bg-saldio-dark-bg">
+                    <Ionicons name="calendar-outline" size={17} color={soft} />
                   </View>
                   <View className="flex-1">
                     <Text numberOfLines={1} className="font-sans-medium text-[15px] text-saldio-ink dark:text-saldio-dark-ink">

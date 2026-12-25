@@ -223,6 +223,7 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
   };
 
   const placeholderColor = isDark ? "#5A5F68" : "#A9ADB5";
+  const editingDirection = rows.find((r) => r.key === editingKey)?.direction;
   const toggleRow = (key: string) =>
     setRows((prev) => prev.map((x) => (x.key === key ? { ...x, selected: !x.selected } : x)));
 
@@ -492,7 +493,9 @@ export function ImportPdfScreen({ route, navigation }: HomeScreenProps<"ImportPd
               Pilih kategori
             </Text>
             <ScrollView>
-              {allCategories(data.customCategories ?? []).filter((c) => c.key !== "Emas").map((c) => (
+              {allCategories(data.customCategories ?? [])
+                .filter((c) => c.key !== "Emas" && (c.kind === "both" || c.kind === (editingDirection === "in" ? "income" : "expense")))
+                .map((c) => (
                 <Pressable
                   key={c.key}
                   onPress={() => {

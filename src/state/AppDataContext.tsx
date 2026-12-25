@@ -10,7 +10,6 @@ import type {
   GoldPriceEntry,
   CustomCategory,
   RecurringTransaction,
-  CategoryBudget,
   Transaction,
   Wallet,
 } from "../lib/types";
